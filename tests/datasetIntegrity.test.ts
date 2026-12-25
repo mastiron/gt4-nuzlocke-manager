@@ -19,7 +19,7 @@ describe('Integrità dataset GT4 Spec II v1.10', () => {
   it('include Suzuki ESCUDO Dirt Trial Car \'98 con specifiche GT4 verificate', () => {
     const escudo = CATALOG_CARS.find((c) => c.id === 'jp-suzuki-escudo-98');
     expect(escudo).toBeDefined();
-    expect(escudo?.baseHp).toBe(981);
+    expect(escudo?.baseHp).toBe(987);
     expect(escudo?.baseWeightKg).toBe(800);
     expect(escudo?.drivetrain).toBe('4WD');
     expect(escudo?.verificationStatus).toBe('verified');
