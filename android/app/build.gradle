@@ -7,17 +7,29 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Version: explicit VERSION_CODE/VERSION_NAME env wins; otherwise derive
+// an ever-increasing code from GITHUB_RUN_NUMBER, which GitHub Actions
+// always sets, so CI APKs update over each other with no workflow
+// changes. Local builds keep versionCode 1 / versionName 1.0.
+// NOTE: keep the casts in these defs. Writing
+//   versionCode (System.getenv('VERSION_CODE') ?: '1') as int
+// inline makes Groovy cast the result of the versionCode(...) call
+// instead of its argument, which broke CI configuration (runs #6-#9).
+def ciRunNumber = System.getenv('GITHUB_RUN_NUMBER')
+def appVersionCode = (System.getenv('VERSION_CODE') ?: (ciRunNumber ? (1000 + ciRunNumber.toInteger()).toString() : '1')) as int
+def appVersionName = System.getenv('VERSION_NAME') ?: (ciRunNumber ? "1.0.${ciRunNumber}" : '1.0')
+def debugKeystorePath = System.getenv('DEBUG_KEYSTORE_PATH')
+def debugKeystorePassword = System.getenv('DEBUG_KEYSTORE_PASSWORD')
+def debugKeyAlias = System.getenv('DEBUG_KEY_ALIAS') ?: 'androiddebugkey'
+
 android {
     namespace = "it.gt4specii.nuzlocke"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "it.gt4specii.nuzlocke"
         minSdkVersion rootProject.ext.minSdkVersion
-        // CI passes VERSION_CODE=1000+github.run_number and
-        // VERSION_NAME=1.0.<run_number> so every APK is a valid update
-        // over the previous one. Local builds keep the defaults.
-        versionCode (System.getenv('VERSION_CODE') ?: '1') as int
-        versionName System.getenv('VERSION_NAME') ?: '1.0'
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -30,19 +42,19 @@ android {
         // secret to a PKCS12 keystore and passes its path/password via
         // env. Without the secret, Gradle falls back to the ephemeral
         // per-machine debug key (updates over previous installs fail).
-        if (System.getenv('DEBUG_KEYSTORE_PATH')) {
+        if (debugKeystorePath) {
             debug {
-                storeFile file(System.getenv('DEBUG_KEYSTORE_PATH'))
-                storePassword System.getenv('DEBUG_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('DEBUG_KEY_ALIAS') ?: 'androiddebugkey'
-                keyPassword System.getenv('DEBUG_KEYSTORE_PASSWORD')
+                storeFile file(debugKeystorePath)
+                storePassword debugKeystorePassword
+                keyAlias debugKeyAlias
+                keyPassword debugKeystorePassword
                 storeType 'PKCS12'
             }
         }
     }
     buildTypes {
         debug {
-            if (System.getenv('DEBUG_KEYSTORE_PATH')) {
+            if (debugKeystorePath) {
                 signingConfig signingConfigs.debug
             }
         }
