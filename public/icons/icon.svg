@@ -1,31 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Original racing icon: tachometer arc + needle, N monogram, checkered strip.
-       No Gran Turismo / Polyphony / Sony logo or lettering. -->
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#17243b"/>
-      <stop offset="100%" stop-color="#0b101b"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <path d="M 96 356 A 190 190 0 1 1 416 356" fill="none" stroke="#f6c75e" stroke-width="20" stroke-linecap="round"/>
-  <path d="M 392 168 A 190 190 0 0 1 416 356" fill="none" stroke="#ef4444" stroke-width="20" stroke-linecap="round"/>
-  <line x1="256" y1="246" x2="368" y2="150" stroke="#ef4444" stroke-width="16" stroke-linecap="round"/>
-  <circle cx="256" cy="246" r="26" fill="#f6c75e"/>
-  <circle cx="256" cy="246" r="12" fill="#0b101b"/>
+  <!-- Original checkered-flag mark, flat Material colors. No GT logo. -->
+  <rect width="512" height="512" fill="#1c1914"/>
+  <rect x="150" y="96" width="26" height="330" rx="13" fill="#ffb868"/>
+  <circle cx="163" cy="88" r="24" fill="#ffb868"/>
   <g>
-    <rect x="196" y="300" width="26" height="96" fill="#f1f5f9"/>
-    <rect x="290" y="300" width="26" height="96" fill="#f1f5f9"/>
-    <polygon points="196,300 222,300 316,396 290,396" fill="#f6c75e"/>
+    <rect x="176" y="112" width="62" height="52" fill="#f5f0e8"/><rect x="238" y="112" width="62" height="52" fill="#26221c"/>
+    <rect x="300" y="112" width="62" height="52" fill="#f5f0e8"/><rect x="362" y="112" width="62" height="52" fill="#26221c"/>
+    <rect x="176" y="164" width="62" height="52" fill="#26221c"/><rect x="238" y="164" width="62" height="52" fill="#f5f0e8"/>
+    <rect x="300" y="164" width="62" height="52" fill="#26221c"/><rect x="362" y="164" width="62" height="52" fill="#f5f0e8"/>
+    <rect x="176" y="216" width="62" height="52" fill="#f5f0e8"/><rect x="238" y="216" width="62" height="52" fill="#26221c"/>
+    <rect x="300" y="216" width="62" height="52" fill="#f5f0e8"/><rect x="362" y="216" width="62" height="52" fill="#26221c"/>
   </g>
-  <g>
-    <rect x="0" y="448" width="64" height="32" fill="#f1f5f9"/><rect x="64" y="448" width="64" height="32" fill="#0f172a"/>
-    <rect x="128" y="448" width="64" height="32" fill="#f1f5f9"/><rect x="192" y="448" width="64" height="32" fill="#0f172a"/>
-    <rect x="256" y="448" width="64" height="32" fill="#f1f5f9"/><rect x="320" y="448" width="64" height="32" fill="#0f172a"/>
-    <rect x="384" y="448" width="64" height="32" fill="#f1f5f9"/><rect x="448" y="448" width="64" height="32" fill="#0f172a"/>
-    <rect x="0" y="480" width="64" height="32" fill="#0f172a"/><rect x="64" y="480" width="64" height="32" fill="#f1f5f9"/>
-    <rect x="128" y="480" width="64" height="32" fill="#0f172a"/><rect x="192" y="480" width="64" height="32" fill="#f1f5f9"/>
-    <rect x="256" y="480" width="64" height="32" fill="#0f172a"/><rect x="320" y="480" width="64" height="32" fill="#f1f5f9"/>
-    <rect x="384" y="480" width="64" height="32" fill="#0f172a"/><rect x="448" y="480" width="64" height="32" fill="#f1f5f9"/>
-  </g>
+  <rect x="176" y="112" width="248" height="156" fill="none" stroke="#ffb868" stroke-width="10"/>
 </svg>

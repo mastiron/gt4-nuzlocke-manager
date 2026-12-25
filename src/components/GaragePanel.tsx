@@ -109,7 +109,7 @@ export function GaragePanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Plus size={18} color="#f6c75e" /> {t('garage.addTitle')}
+            <Plus size={18} color="var(--md-primary)" /> {t('garage.addTitle')}
           </h2>
           <span className={`pill ${aliveCars.length >= rules.maxAliveCars ? 'bad' : 'ok'}`}>
             {t('garage.aliveCount', { alive: aliveCars.length, max: rules.maxAliveCars })}
@@ -186,7 +186,7 @@ export function GaragePanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Car size={18} color="#f6c75e" />{' '}
+            <Car size={18} color="var(--md-primary)" />{' '}
             {t('garage.activeTitle', { alive: aliveCars.length, max: rules.maxAliveCars })}
           </h2>
         </div>

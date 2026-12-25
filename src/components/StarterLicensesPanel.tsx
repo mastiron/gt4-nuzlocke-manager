@@ -59,7 +59,7 @@ export function StarterLicensesPanel({
     <section className="panel">
       <div className="panel-header">
         <h2 className="panel-title">
-          <Award size={18} color="#f6c75e" /> {t('licenses.title')}
+          <Award size={18} color="var(--md-primary)" /> {t('licenses.title')}
         </h2>
         <span className="tag gold">{t('licenses.tag')}</span>
       </div>

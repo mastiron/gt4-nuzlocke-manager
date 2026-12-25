@@ -504,13 +504,13 @@ export function App() {
   }
 
   const navItems: Array<{ id: AppTab; label: string; icon: React.ReactNode }> = [
-    { id: 'map', label: 'GT Mode', icon: <MapPin size={15} /> },
-    { id: 'licenses', label: t('nav.licenses'), icon: <Award size={15} /> },
-    { id: 'garage', label: t('nav.garage'), icon: <Car size={15} /> },
-    { id: 'events', label: t('nav.events'), icon: <Flag size={15} /> },
-    { id: 'engineer', label: 'Race Engineer', icon: <Wrench size={15} /> },
-    { id: 'log', label: t('nav.log'), icon: <ScrollText size={15} /> },
-    { id: 'settings', label: t('nav.settings'), icon: <Settings size={15} /> },
+    { id: 'map', label: 'GT Mode', icon: <MapPin size={20} /> },
+    { id: 'licenses', label: t('nav.licenses'), icon: <Award size={20} /> },
+    { id: 'garage', label: t('nav.garage'), icon: <Car size={20} /> },
+    { id: 'events', label: t('nav.events'), icon: <Flag size={20} /> },
+    { id: 'engineer', label: 'Race Engineer', icon: <Wrench size={20} /> },
+    { id: 'log', label: t('nav.log'), icon: <ScrollText size={20} /> },
+    { id: 'settings', label: t('nav.settings'), icon: <Settings size={20} /> },
   ];
 
   return (
@@ -518,7 +518,25 @@ export function App() {
       <header className="gt-header">
         <div className="gt-header-inner">
           <div className="brand">
-            <div className="brand-mark">GT4</div>
+            <div className="brand-mark" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 48 48" fill="none">
+                <rect x="9" y="6" width="4" height="36" rx="2" fill="currentColor" />
+                <g>
+                  <rect x="13" y="8" width="7" height="6" fill="currentColor" opacity=".95" />
+                  <rect x="20" y="8" width="7" height="6" fill="currentColor" opacity=".35" />
+                  <rect x="27" y="8" width="7" height="6" fill="currentColor" opacity=".95" />
+                  <rect x="34" y="8" width="7" height="6" fill="currentColor" opacity=".35" />
+                  <rect x="13" y="14" width="7" height="6" fill="currentColor" opacity=".35" />
+                  <rect x="20" y="14" width="7" height="6" fill="currentColor" opacity=".95" />
+                  <rect x="27" y="14" width="7" height="6" fill="currentColor" opacity=".35" />
+                  <rect x="34" y="14" width="7" height="6" fill="currentColor" opacity=".95" />
+                  <rect x="13" y="20" width="7" height="6" fill="currentColor" opacity=".95" />
+                  <rect x="20" y="20" width="7" height="6" fill="currentColor" opacity=".35" />
+                  <rect x="27" y="20" width="7" height="6" fill="currentColor" opacity=".95" />
+                  <rect x="34" y="20" width="7" height="6" fill="currentColor" opacity=".35" />
+                </g>
+              </svg>
+            </div>
             <div>
               <h1 className="brand-title">Spec II Nuzlocke Manager</h1>
               <p className="brand-sub">{t('app.brandSub')}</p>
@@ -542,6 +560,7 @@ export function App() {
             key={item.id}
             type="button"
             className={`nav-btn ${activeTab === item.id ? 'active' : ''}`}
+            aria-current={activeTab === item.id ? 'page' : undefined}
             onClick={() => setActiveTab(item.id)}
           >
             {item.icon} {item.label}

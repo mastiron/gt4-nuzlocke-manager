@@ -122,7 +122,7 @@ export function SettingsBackupPanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Languages size={18} color="#f6c75e" /> {t('settings.languageTitle')}
+            <Languages size={18} color="var(--md-primary)" /> {t('settings.languageTitle')}
           </h2>
         </div>
 
@@ -147,7 +147,7 @@ export function SettingsBackupPanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Settings size={18} color="#f6c75e" /> {t('settings.rulesTitle')}
+            <Settings size={18} color="var(--md-primary)" /> {t('settings.rulesTitle')}
           </h2>
         </div>
 
@@ -225,7 +225,7 @@ export function SettingsBackupPanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Download size={18} color="#f6c75e" /> {t('settings.backupTitle')}
+            <Download size={18} color="var(--md-primary)" /> {t('settings.backupTitle')}
           </h2>
         </div>
 
@@ -374,7 +374,7 @@ export function SettingsBackupPanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Database size={18} color="#f6c75e" /> {t('settings.metaTitle')}
+            <Database size={18} color="var(--md-primary)" /> {t('settings.metaTitle')}
           </h2>
           <span className="tag gold">v{DATASET_META.datasetVersion}</span>
         </div>

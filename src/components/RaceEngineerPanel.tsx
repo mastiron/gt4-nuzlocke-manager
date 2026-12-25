@@ -121,7 +121,7 @@ export function RaceEngineerPanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Compass size={18} color="#f6c75e" />{' '}
+            <Compass size={18} color="var(--md-primary)" />{' '}
             {t('engineer.advisorTitle', { target: rules.minASpecPoints })}
           </h2>
           <span className="pill gold">{t('engineer.recommended', { count: idealRecs.length })}</span>
@@ -236,7 +236,7 @@ export function RaceEngineerPanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Wrench size={18} color="#f6c75e" /> {t('engineer.analysisTitle')}
+            <Wrench size={18} color="var(--md-primary)" /> {t('engineer.analysisTitle')}
           </h2>
           <span className="tag gold">{t('engineer.targetTag', { target: rules.minASpecPoints })}</span>
         </div>
@@ -370,7 +370,7 @@ export function RaceEngineerPanel({
 
               <div>
                 <h3 className="panel-title" style={{ fontSize: '0.95rem', marginBottom: 8 }}>
-                  <Lightbulb size={16} color="#f6c75e" /> {t('engineer.recommendationsTitle')}
+                  <Lightbulb size={16} color="var(--md-primary)" /> {t('engineer.recommendationsTitle')}
                 </h3>
                 {analysis.recommendations.map((rec, idx) => (
                   <div key={idx} className="alert info">

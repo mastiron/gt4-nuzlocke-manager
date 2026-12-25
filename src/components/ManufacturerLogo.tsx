@@ -75,7 +75,7 @@ export function ManufacturerLogo({
         style={{
           width: size,
           height: size,
-          background: `linear-gradient(135deg, hsl(${hue} 55% 32%), hsl(${hue} 65% 18%))`,
+          background: `hsl(${hue} 35% 30%)`,
         }}
         aria-hidden="true"
       >
@@ -108,7 +108,7 @@ export function CarVisual({ car, className }: { car: CatalogCar; className?: str
     <span
       className={className ?? 'car-visual'}
       style={{
-        background: `linear-gradient(120deg, hsl(${hue} 45% 16%), hsl(${hue} 55% 26%) 60%, hsl(${hue} 40% 12%))`,
+        background: 'var(--md-surface-container-highest)',
       }}
       aria-hidden="true"
     >

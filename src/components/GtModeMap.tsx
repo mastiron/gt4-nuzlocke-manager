@@ -26,7 +26,7 @@ export function GtModeMap({ stats, maxAliveCars, garage = [], catalog = [], next
     <div>
       <section className="panel next-race-panel">
         <div className="panel-header" style={{ marginBottom: 8 }}>
-          <h2 className="panel-title"><Flag size={18} color="#f6c75e" /> {t('home.nextRace')}</h2>
+          <h2 className="panel-title"><Flag size={18} color="var(--md-primary)" /> {t('home.nextRace')}</h2>
           <button type="button" className="btn primary" onClick={() => onNavigate('events')}>
             {t('home.openEvents')}
           </button>
@@ -91,7 +91,7 @@ export function GtModeMap({ stats, maxAliveCars, garage = [], catalog = [], next
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <MapPin size={18} color="#f6c75e" /> {t('home.mapTitle')}
+            <MapPin size={18} color="var(--md-primary)" /> {t('home.mapTitle')}
           </h2>
           <span className="tag gold">{t('home.mapTag')}</span>
         </div>
@@ -148,7 +148,7 @@ export function GtModeMap({ stats, maxAliveCars, garage = [], catalog = [], next
             </>
           ) : (
             <div className="map-placeholder">
-              <ImageIcon size={40} color="#f6c75e" />
+              <ImageIcon size={40} color="var(--md-primary)" />
               <div style={{ fontWeight: 700, fontSize: '1.02rem' }}>
                 {t('home.mapMissingTitle')}
               </div>
@@ -161,7 +161,7 @@ export function GtModeMap({ stats, maxAliveCars, garage = [], catalog = [], next
                   border: '1px solid rgba(246,199,94,0.4)',
                   borderRadius: 8,
                   padding: '8px 12px',
-                  color: '#f6c75e',
+                  color: 'var(--md-primary)',
                   fontSize: '0.84rem',
                 }}
               >

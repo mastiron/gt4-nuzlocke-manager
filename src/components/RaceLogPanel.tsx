@@ -45,7 +45,7 @@ export function RaceLogPanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Plus size={18} color="#f6c75e" /> {t('log.recordTitle')}
+            <Plus size={18} color="var(--md-primary)" /> {t('log.recordTitle')}
           </h2>
         </div>
 
@@ -179,7 +179,7 @@ export function RaceLogPanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <ScrollText size={18} color="#f6c75e" /> {t('log.historyTitle', { count: raceLogs.length })}
+            <ScrollText size={18} color="var(--md-primary)" /> {t('log.historyTitle', { count: raceLogs.length })}
           </h2>
         </div>
 

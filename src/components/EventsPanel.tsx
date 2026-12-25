@@ -60,7 +60,7 @@ export function EventsPanel({
     <section className="panel">
       <div className="panel-header">
         <h2 className="panel-title">
-          <Flag size={18} color="#f6c75e" /> {t('events.title')}
+          <Flag size={18} color="var(--md-primary)" /> {t('events.title')}
         </h2>
         <span className="pill gold">{t('events.shown', { count: showList ? filtered.length : events.length })}</span>
       </div>
@@ -149,7 +149,7 @@ export function EventsPanel({
                   <article key={ev.id} className={`event-card ${prog?.completed ? 'completed' : ''}`}>
                     <div className="event-card-head">
                       <h3>
-                        {ev.isChampionship && <Trophy size={15} color="#f6c75e" />} {ev.name}
+                        {ev.isChampionship && <Trophy size={15} color="var(--md-primary)" />} {ev.name}
                       </h3>
                       {prog?.completed ? (
                         <span className="pill ok">
