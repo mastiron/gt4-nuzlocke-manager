@@ -1,17 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Original racing icon: tachometer arc + needle, N monogram, checkered strip.
+       No Gran Turismo / Polyphony / Sony logo or lettering. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#17243b"/>
-      <stop offset="100%" stop-color="#0a0f1a"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#f6c75e"/>
-      <stop offset="100%" stop-color="#c98b1c"/>
+      <stop offset="100%" stop-color="#0b101b"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
-  <rect x="28" y="28" width="456" height="456" rx="74" fill="none" stroke="url(#gold)" stroke-width="10" opacity="0.65"/>
-  <text x="256" y="248" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="148" fill="#f1f5f9" letter-spacing="-4">GT4</text>
-  <text x="256" y="330" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="48" fill="url(#gold)" letter-spacing="8">SPEC II</text>
-  <text x="256" y="388" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="600" font-size="28" fill="#94a3b8" letter-spacing="6">NUZLOCKE</text>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <path d="M 96 356 A 190 190 0 1 1 416 356" fill="none" stroke="#f6c75e" stroke-width="20" stroke-linecap="round"/>
+  <path d="M 392 168 A 190 190 0 0 1 416 356" fill="none" stroke="#ef4444" stroke-width="20" stroke-linecap="round"/>
+  <line x1="256" y1="246" x2="368" y2="150" stroke="#ef4444" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="256" cy="246" r="26" fill="#f6c75e"/>
+  <circle cx="256" cy="246" r="12" fill="#0b101b"/>
+  <g>
+    <rect x="196" y="300" width="26" height="96" fill="#f1f5f9"/>
+    <rect x="290" y="300" width="26" height="96" fill="#f1f5f9"/>
+    <polygon points="196,300 222,300 316,396 290,396" fill="#f6c75e"/>
+  </g>
+  <g>
+    <rect x="0" y="448" width="64" height="32" fill="#f1f5f9"/><rect x="64" y="448" width="64" height="32" fill="#0f172a"/>
+    <rect x="128" y="448" width="64" height="32" fill="#f1f5f9"/><rect x="192" y="448" width="64" height="32" fill="#0f172a"/>
+    <rect x="256" y="448" width="64" height="32" fill="#f1f5f9"/><rect x="320" y="448" width="64" height="32" fill="#0f172a"/>
+    <rect x="384" y="448" width="64" height="32" fill="#f1f5f9"/><rect x="448" y="448" width="64" height="32" fill="#0f172a"/>
+    <rect x="0" y="480" width="64" height="32" fill="#0f172a"/><rect x="64" y="480" width="64" height="32" fill="#f1f5f9"/>
+    <rect x="128" y="480" width="64" height="32" fill="#0f172a"/><rect x="192" y="480" width="64" height="32" fill="#f1f5f9"/>
+    <rect x="256" y="480" width="64" height="32" fill="#0f172a"/><rect x="320" y="480" width="64" height="32" fill="#f1f5f9"/>
+    <rect x="384" y="480" width="64" height="32" fill="#0f172a"/><rect x="448" y="480" width="64" height="32" fill="#f1f5f9"/>
+  </g>
 </svg>
