@@ -227,6 +227,8 @@ export interface RaceEngineerIssue {
 export interface RaceEngineerAnalysis {
   eligible: boolean;
   estimatedASpecPoints: number | null;
+  /** Intervallo probabile attorno alla stima (ampiezza da confidence); null senza stima. */
+  estimatedASpecRange: { min: number; max: number } | null;
   canReachTargetASpec: boolean | null;
   confidence: 'high' | 'medium' | 'low';
   powerToWeightRatio: number | null;

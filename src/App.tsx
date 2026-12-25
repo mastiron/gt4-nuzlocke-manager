@@ -38,8 +38,10 @@ import { EventsPanel } from './components/EventsPanel';
 import { RaceEngineerPanel } from './components/RaceEngineerPanel';
 import { RaceLogPanel } from './components/RaceLogPanel';
 import { SettingsBackupPanel } from './components/SettingsBackupPanel';
+import { useI18n } from './i18n';
 
 export function App() {
+  const { locale, t } = useI18n();
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -126,7 +128,7 @@ export function App() {
         setLoadError(
           err instanceof Error
             ? err.message
-            : 'Errore sconosciuto durante l’apertura del database locale.',
+            : t('app.unknownDbError'),
         );
       }
     }
@@ -146,9 +148,10 @@ export function App() {
     write.catch((err: unknown) => {
       console.error(`Salvataggio fallito (${label})`, err);
       setSaveError(
-        `Salvataggio locale non riuscito (${label}): ${
-          err instanceof Error ? err.message : String(err)
-        }. Esporta subito un backup JSON da "Regole & Backup" per non perdere i dati.`,
+        t('app.saveFailed', {
+          label,
+          error: err instanceof Error ? err.message : String(err),
+        }),
       );
     });
   }
@@ -167,12 +170,12 @@ export function App() {
 
   function persistRules(next: NuzlockeRules) {
     setRules(next);
-    persist(db.rules.put({ id: 'active', ...next }), 'regole');
+    persist(db.rules.put({ id: 'active', ...next }), t('persist.rules'));
   }
 
   function handleAddCustomCatalogCar(car: CatalogCar) {
     setCustomCatalogCars((prev) => [...prev, car]);
-    persist(db.customCatalogCars.put(car), 'auto custom catalogo');
+    persist(db.customCatalogCars.put(car), t('persist.customCar'));
   }
 
   function handleAddCar(params: {
@@ -181,14 +184,14 @@ export function App() {
     sourceDetail?: string;
     nickname?: string;
   }): { ok: boolean; error?: string; created?: GarageCar } {
-    const sourceCheck = canAcquireFromSource(params.source, rules);
+    const sourceCheck = canAcquireFromSource(params.source, rules, locale);
     if (!sourceCheck.allowed) return { ok: false, error: sourceCheck.reason };
 
-    const limitCheck = canAddAliveCar(garage, rules);
+    const limitCheck = canAddAliveCar(garage, rules, locale);
     if (!limitCheck.allowed) return { ok: false, error: limitCheck.reason };
 
     const catalogCar = allCatalogCars.find((c) => c.id === params.catalogCarId);
-    if (!catalogCar) return { ok: false, error: 'Vettura non trovata nel catalogo.' };
+    if (!catalogCar) return { ok: false, error: t('app.carNotFound') };
 
     const newCar = createGarageCarFromCatalog(catalogCar, params.source, {
       nickname: params.nickname,
@@ -196,7 +199,7 @@ export function App() {
     });
 
     setGarage((prev) => [...prev, newCar]);
-    persist(db.garageCars.put(newCar), 'nuova auto in garage');
+    persist(db.garageCars.put(newCar), t('persist.newGarageCar'));
     return { ok: true, created: newCar };
   }
 
@@ -209,7 +212,10 @@ export function App() {
     const res = handleAddCar({
       catalogCarId: params.catalogCarId,
       source: `starter_${params.licenseId}` as CarAcquisitionSource,
-      sourceDetail: `Patente ${params.licenseId} (${params.medal})`,
+      sourceDetail: t('app.starterSourceDetail', {
+        license: params.licenseId,
+        medal: t(`common.${params.medal}` as const),
+      }),
       nickname: params.nickname,
     });
     if (!res.ok || !res.created) return { ok: false, error: res.error };
@@ -226,13 +232,13 @@ export function App() {
         : l,
     );
     setStarterLicenses(nextLicenses);
-    persist(db.starterLicenses.bulkPut(nextLicenses), 'patenti starter');
+    persist(db.starterLicenses.bulkPut(nextLicenses), t('persist.starterLicenses'));
     return { ok: true };
   }
 
   function handleUpdateCar(updated: GarageCar) {
     setGarage((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-    persist(db.garageCars.put(updated), 'aggiornamento auto');
+    persist(db.garageCars.put(updated), t('persist.carUpdate'));
   }
 
   function handleEliminateCar(carId: string, reason: string) {
@@ -246,7 +252,7 @@ export function App() {
     if (target) {
       persist(
         db.garageCars.put({ ...target, status: 'dead', eliminatedAt: now, eliminationReason: reason }),
-        'eliminazione auto',
+        t('persist.carElimination'),
       );
     }
   }
@@ -262,7 +268,7 @@ export function App() {
     if (target) {
       persist(
         db.garageCars.put({ ...target, status: 'retired', eliminatedAt: now, eliminationReason: reason }),
-        'ritiro auto',
+        t('persist.carRetirement'),
       );
     }
   }
@@ -277,17 +283,18 @@ export function App() {
           completedAt: !existing.completed ? now : undefined,
         }
       : {
+          // Segnare completato a mano non deve inventare posizione/tentativi:
+          // quelli li registra solo il log gare.
           eventId,
           completed: true,
-          attempts: 1,
-          bestPosition: 1,
+          attempts: 0,
           completedAt: now,
         };
 
     setEventProgress((prev) =>
       existing ? prev.map((p) => (p.eventId === eventId ? updated : p)) : [...prev, updated],
     );
-    persist(db.eventProgress.put(updated), 'progresso evento');
+    persist(db.eventProgress.put(updated), t('persist.eventProgress'));
   }
 
   function handleRecordRace(params: {
@@ -302,7 +309,7 @@ export function App() {
     const ev = GAME_EVENTS.find((e) => e.id === params.eventId);
     const gCar = garage.find((c) => c.id === params.garageCarId);
     const catCar = gCar ? allCatalogCars.find((c) => c.id === gCar.catalogCarId) : undefined;
-    if (!ev || !gCar || !catCar) return { ok: false, error: 'Evento o auto non validi.' };
+    if (!ev || !gCar || !catCar) return { ok: false, error: t('app.invalidEventOrCar') };
 
     try {
       const result = applyRaceResult({
@@ -318,6 +325,7 @@ export function App() {
         markEventCompleted: params.markEventCompleted,
         notes: params.notes,
         rules,
+        locale,
       });
 
       setGarage(result.garage);
@@ -330,12 +338,12 @@ export function App() {
           db.eventProgress.bulkPut(result.eventProgress),
           db.raceLogs.put(result.logEntry),
         ]),
-        'registrazione gara',
+        t('persist.raceRecord'),
       );
 
       return { ok: true, eliminatedCar: result.eliminatedCar };
     } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : 'Errore sconosciuto.' };
+      return { ok: false, error: err instanceof Error ? err.message : t('app.unknownError') };
     }
   }
 
@@ -352,21 +360,21 @@ export function App() {
 
   async function handleExportBackup(): Promise<{ ok: boolean; error?: string; message?: string }> {
     try {
-      const result = await exportBackupFile(currentBackupPayload());
+      const result = await exportBackupFile(currentBackupPayload(), undefined, locale);
       if (result.method === 'native-share-cancelled') {
-        return { ok: false, error: 'Export annullato: il backup non è stato salvato.' };
+        return { ok: false, error: t('app.exportCancelled') };
       }
       return {
         ok: true,
         message:
           result.method === 'native-share'
-            ? `Backup pronto da salvare/condividere (${result.fileName}).`
-            : `Backup scaricato (${result.fileName}).`,
+            ? t('app.exportReady', { fileName: result.fileName })
+            : t('app.exportDownloaded', { fileName: result.fileName }),
       };
     } catch (err) {
       return {
         ok: false,
-        error: err instanceof Error ? err.message : 'Export del backup non riuscito.',
+        error: err instanceof Error ? err.message : t('app.exportFailed'),
       };
     }
   }
@@ -383,7 +391,7 @@ export function App() {
   async function handleImportBackup(
     payload: BackupPayload,
   ): Promise<{ ok: boolean; error?: string }> {
-    const revalidated = parseAndValidateBackup(JSON.stringify(payload));
+    const revalidated = parseAndValidateBackup(JSON.stringify(payload), locale);
     if (!revalidated.ok) return revalidated;
     const validPayload = revalidated.payload;
     const importedCustomCatalog = validPayload.customCatalogCars ?? [];
@@ -392,20 +400,20 @@ export function App() {
       const safety = await exportBackupFile(
         currentBackupPayload(),
         backupFileName('gt4-spec-ii-nuzlocke-backup-pre-import'),
+        locale,
       );
       if (safety.method === 'native-share-cancelled') {
         return {
           ok: false,
-          error:
-            'Import annullato: il backup di sicurezza dello stato attuale non è stato salvato.',
+          error: t('app.importCancelledSafety'),
         };
       }
     } catch (err) {
       return {
         ok: false,
-        error: `Import annullato, backup di sicurezza non riuscito: ${
-          err instanceof Error ? err.message : String(err)
-        }`,
+        error: t('app.importCancelledSafetyFailed', {
+          error: err instanceof Error ? err.message : String(err),
+        }),
       };
     }
 
@@ -430,9 +438,9 @@ export function App() {
     } catch (err) {
       return {
         ok: false,
-        error: `Import non riuscito, dati precedenti intatti: ${
-          err instanceof Error ? err.message : String(err)
-        }`,
+        error: t('app.importFailed', {
+          error: err instanceof Error ? err.message : String(err),
+        }),
       };
     }
 
@@ -474,9 +482,9 @@ export function App() {
     } catch (err) {
       return {
         ok: false,
-        error: `Reset non riuscito, dati intatti: ${
-          err instanceof Error ? err.message : String(err)
-        }`,
+        error: t('app.resetFailed', {
+          error: err instanceof Error ? err.message : String(err),
+        }),
       };
     }
 
@@ -493,12 +501,12 @@ export function App() {
 
   const navItems: Array<{ id: AppTab; label: string; icon: React.ReactNode }> = [
     { id: 'map', label: 'GT Mode', icon: <MapPin size={15} /> },
-    { id: 'licenses', label: 'Patenti', icon: <Award size={15} /> },
-    { id: 'garage', label: 'Garage', icon: <Car size={15} /> },
-    { id: 'events', label: 'Eventi', icon: <Flag size={15} /> },
+    { id: 'licenses', label: t('nav.licenses'), icon: <Award size={15} /> },
+    { id: 'garage', label: t('nav.garage'), icon: <Car size={15} /> },
+    { id: 'events', label: t('nav.events'), icon: <Flag size={15} /> },
     { id: 'engineer', label: 'Race Engineer', icon: <Wrench size={15} /> },
-    { id: 'log', label: 'Registro', icon: <ScrollText size={15} /> },
-    { id: 'settings', label: 'Regole & Backup', icon: <Settings size={15} /> },
+    { id: 'log', label: t('nav.log'), icon: <ScrollText size={15} /> },
+    { id: 'settings', label: t('nav.settings'), icon: <Settings size={15} /> },
   ];
 
   return (
@@ -509,22 +517,22 @@ export function App() {
             <div className="brand-mark">GT4</div>
             <div>
               <h1 className="brand-title">Spec II Nuzlocke Manager</h1>
-              <p className="brand-sub">v1.10 · Randomizer · Offline-first PWA</p>
+              <p className="brand-sub">{t('app.brandSub')}</p>
             </div>
           </div>
           <div className="header-pills">
             <span className="pill gold">
-              {stats.aliveCars}/{rules.maxAliveCars} Vive
+              {t('app.alivePill', { alive: stats.aliveCars, max: rules.maxAliveCars })}
             </span>
             <span className="pill">
-              Patenti {stats.starterLicensesDone}/{stats.starterLicensesTotal}
+              {t('app.licensesPill', { done: stats.starterLicensesDone, total: stats.starterLicensesTotal })}
             </span>
             <span className="pill ok">{stats.completionPercent}%</span>
           </div>
         </div>
       </header>
 
-      <nav className="gt-nav" aria-label="Navigazione principale">
+      <nav className="gt-nav" aria-label={t('app.mainNav')}>
         {navItems.map((item) => (
           <button
             key={item.id}
@@ -542,19 +550,17 @@ export function App() {
           <div className="alert error" role="alert" style={{ marginBottom: 12 }}>
             {saveError}{' '}
             <button type="button" className="btn" onClick={() => setSaveError(null)}>
-              Ho capito
+              {t('app.understood')}
             </button>
           </div>
         )}
         {!loaded && loadError ? (
           <section className="panel">
             <div className="alert error" role="alert">
-              Impossibile aprire il database locale (IndexedDB): {loadError}
+              {t('app.loadError', { error: loadError })}
             </div>
             <p className="muted">
-              I tuoi dati non sono stati toccati. Cause comuni: navigazione in incognito, spazio
-              esaurito o permessi del browser. Riprova; se l&apos;errore resta, esporta un backup
-              appena l&apos;app si riapre.
+              {t('app.loadErrorHelp')}
             </p>
             <button
               type="button"
@@ -564,11 +570,11 @@ export function App() {
                 setLoadAttempt((n) => n + 1);
               }}
             >
-              Riprova a caricare
+              {t('app.retryLoad')}
             </button>
           </section>
         ) : !loaded ? (
-          <section className="panel">Caricamento database locale IndexedDB...</section>
+          <section className="panel">{t('app.loading')}</section>
         ) : (
           <>
             {activeTab === 'map' && (
@@ -648,7 +654,7 @@ export function App() {
       </main>
 
       <footer className="footer-note">
-        GT4 Spec II v1.10 Nuzlocke Manager · Dataset v{DATASET_META.datasetVersion} · Salvataggio locale persistente (IndexedDB) + Backup JSON
+        {t('app.footer', { version: DATASET_META.datasetVersion })}
       </footer>
     </div>
   );

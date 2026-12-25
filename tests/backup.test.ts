@@ -52,7 +52,7 @@ describe('Backup & Restore JSON', () => {
     const json = mutated((p) => {
       p.schemaVersion = SUPPORTED_BACKUP_SCHEMA_VERSION + 1;
     });
-    const parsed = parseAndValidateBackup(json);
+    const parsed = parseAndValidateBackup(json, 'it');
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) expect(parsed.error).toContain('versione più nuova');
   });
@@ -107,7 +107,7 @@ describe('Backup & Restore JSON', () => {
       const cars = p.garageCars as unknown[];
       cars.push(cars[0]);
     });
-    const parsed = parseAndValidateBackup(dupGarage);
+    const parsed = parseAndValidateBackup(dupGarage, 'it');
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) expect(parsed.error).toContain('duplicato');
 

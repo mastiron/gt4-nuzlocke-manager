@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MapPin, Car, Award, Flag, Wrench, ScrollText, Image as ImageIcon } from 'lucide-react';
 import type { RunStats } from '../domain/stats';
+import { useI18n } from '../i18n';
 
 export type AppTab = 'map' | 'licenses' | 'garage' | 'events' | 'engineer' | 'log' | 'settings';
 
@@ -11,47 +12,48 @@ interface GtModeMapProps {
 }
 
 export function GtModeMap({ stats, maxAliveCars, onNavigate }: GtModeMapProps) {
+  const { t } = useI18n();
   const [imageMissing, setImageMissing] = useState(false);
 
   return (
     <div>
       <div className="grid-stats">
         <div className="stat-card">
-          <div className="stat-label">Auto Vive in Garage</div>
+          <div className="stat-label">{t('home.aliveCars')}</div>
           <div className="stat-value gold">
             {stats.aliveCars} / {maxAliveCars}
           </div>
-          <div className="muted">{stats.deadCars} eliminate · {stats.retiredCars} ritirate</div>
+          <div className="muted">{t('home.eliminatedRetired', { dead: stats.deadCars, retired: stats.retiredCars })}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Patenti Starter</div>
+          <div className="stat-label">{t('home.starterLicenses')}</div>
           <div className="stat-value">
             {stats.starterLicensesDone} / {stats.starterLicensesTotal}
           </div>
-          <div className="muted">B · A · IB · IA (Bronzo+)</div>
+          <div className="muted">{t('home.starterLicensesSub')}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Completamento 100%</div>
+          <div className="stat-label">{t('home.completion')}</div>
           <div className="stat-value gold">{stats.completionPercent}%</div>
           <div className="muted">
-            {stats.completedEvents100} / {stats.totalEvents100} eventi
+            {t('home.eventsCount', { done: stats.completedEvents100, total: stats.totalEvents100 })}
           </div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Bilancio Gare</div>
+          <div className="stat-label">{t('home.raceRecord')}</div>
           <div className="stat-value">
-            {stats.wins}V · {stats.losses + stats.dnfs}S
+            {t('home.winsLosses', { wins: stats.wins, losses: stats.losses + stats.dnfs })}
           </div>
-          <div className="muted">Media A-Spec: {stats.averageASpecPoints} pt</div>
+          <div className="muted">{t('home.averageASpec', { points: stats.averageASpecPoints })}</div>
         </div>
       </div>
 
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <MapPin size={18} color="#f6c75e" /> Mappa Gran Turismo 4 — GT Mode
+            <MapPin size={18} color="#f6c75e" /> {t('home.mapTitle')}
           </h2>
-          <span className="tag gold">Immagine originale integrabile</span>
+          <span className="tag gold">{t('home.mapTag')}</span>
         </div>
 
         <div className="map-frame">
@@ -59,7 +61,7 @@ export function GtModeMap({ stats, maxAliveCars, onNavigate }: GtModeMapProps) {
             <>
               <img
                 src="/assets/gt4-mode-map.png"
-                alt="Mappa originale Gran Turismo 4 GT Mode"
+                alt={t('home.mapAlt')}
                 className="map-image"
                 onError={() => setImageMissing(true)}
               />
@@ -69,7 +71,7 @@ export function GtModeMap({ stats, maxAliveCars, onNavigate }: GtModeMapProps) {
                 style={{ left: '50%', top: '48%' }}
                 onClick={() => onNavigate('garage')}
               >
-                Home / Garage
+                {t('home.hotspotGarage')}
               </button>
               <button
                 type="button"
@@ -77,7 +79,7 @@ export function GtModeMap({ stats, maxAliveCars, onNavigate }: GtModeMapProps) {
                 style={{ left: '26%', top: '28%' }}
                 onClick={() => onNavigate('licenses')}
               >
-                License Center
+                {t('home.hotspotLicenses')}
               </button>
               <button
                 type="button"
@@ -85,7 +87,7 @@ export function GtModeMap({ stats, maxAliveCars, onNavigate }: GtModeMapProps) {
                 style={{ left: '72%', top: '30%' }}
                 onClick={() => onNavigate('events')}
               >
-                Race Events
+                {t('home.hotspotEvents')}
               </button>
               <button
                 type="button"
@@ -93,7 +95,7 @@ export function GtModeMap({ stats, maxAliveCars, onNavigate }: GtModeMapProps) {
                 style={{ left: '28%', top: '72%' }}
                 onClick={() => onNavigate('engineer')}
               >
-                Race Engineer
+                {t('home.hotspotEngineer')}
               </button>
               <button
                 type="button"
@@ -101,17 +103,17 @@ export function GtModeMap({ stats, maxAliveCars, onNavigate }: GtModeMapProps) {
                 style={{ left: '74%', top: '72%' }}
                 onClick={() => onNavigate('log')}
               >
-                Registro Gare
+                {t('home.hotspotLog')}
               </button>
             </>
           ) : (
             <div className="map-placeholder">
               <ImageIcon size={40} color="#f6c75e" />
               <div style={{ fontWeight: 700, fontSize: '1.02rem' }}>
-                Slot pronto per l&apos;immagine originale della mappa GT4 Mode
+                {t('home.mapMissingTitle')}
               </div>
               <p className="muted" style={{ maxWidth: 560, margin: 0 }}>
-                Per rispettare la regola di non sostituire la mappa con grafiche generiche, copia il tuo file immagine originale in:
+                {t('home.mapMissingHelp')}
               </p>
               <code
                 style={{
@@ -130,7 +132,7 @@ export function GtModeMap({ stats, maxAliveCars, onNavigate }: GtModeMapProps) {
                 className="btn"
                 onClick={() => setImageMissing(false)}
               >
-                Riprova a caricare la mappa
+                {t('home.mapRetry')}
               </button>
             </div>
           )}
@@ -138,26 +140,26 @@ export function GtModeMap({ stats, maxAliveCars, onNavigate }: GtModeMapProps) {
 
         <div className="grid-3" style={{ marginTop: 14 }}>
           <button type="button" className="btn" onClick={() => onNavigate('licenses')}>
-            <Award size={16} /> Patenti Starter (B, A, IB, IA)
+            <Award size={16} /> {t('home.quickLicenses')}
           </button>
           <button type="button" className="btn" onClick={() => onNavigate('garage')}>
-            <Car size={16} /> Garage ({stats.aliveCars}/{maxAliveCars} vive)
+            <Car size={16} /> {t('home.quickGarage', { alive: stats.aliveCars, max: maxAliveCars })}
           </button>
           <button type="button" className="btn" onClick={() => onNavigate('events')}>
-            <Flag size={16} /> Eventi 100%
+            <Flag size={16} /> {t('home.quickEvents')}
           </button>
           <button type="button" className="btn" onClick={() => onNavigate('engineer')}>
-            <Wrench size={16} /> Race Engineer
+            <Wrench size={16} /> {t('home.quickEngineer')}
           </button>
           <button type="button" className="btn" onClick={() => onNavigate('log')}>
-            <ScrollText size={16} /> Registro &amp; Eliminazioni
+            <ScrollText size={16} /> {t('home.quickLog')}
           </button>
         </div>
       </section>
 
       <section className="panel">
         <div className="panel-header">
-          <h3 className="panel-title">Avanzamento per categoria (100% GT4 Spec II)</h3>
+          <h3 className="panel-title">{t('home.byCategory')}</h3>
         </div>
         <div className="progress-bar" style={{ marginBottom: 14 }}>
           <div className="progress-fill" style={{ width: `${stats.completionPercent}%` }} />

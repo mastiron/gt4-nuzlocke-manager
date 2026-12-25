@@ -8,6 +8,7 @@ import type {
   RaceLogEntry,
   StarterLicenseProgress,
 } from '../domain/types';
+import { translate, type Locale } from '../i18n/messages';
 
 /**
  * Versione di schema backup più recente che questa build sa importare.
@@ -151,20 +152,20 @@ const MEDAL_TIERS = ['none', 'bronze', 'silver', 'gold'] as const;
 const RACE_OUTCOMES = ['win', 'loss', 'dnf'] as const;
 const EXHAUST_TYPES = ['stock', 'sports', 'semi', 'racing'] as const;
 
-function validateRules(value: unknown): string | null {
-  if (!isRecord(value)) return 'Sezione "rules" mancante o non valida.';
+function validateRules(value: unknown, locale: Locale): string | null {
+  if (!isRecord(value)) return translate(locale, 'backup.rulesInvalid');
   if (!isIntInRange(value.maxAliveCars, 1, 20)) {
-    return 'rules.maxAliveCars deve essere un intero tra 1 e 20.';
+    return translate(locale, 'backup.rulesMaxAlive');
   }
   if (!isIntInRange(value.minASpecPoints, 1, 200)) {
-    return 'rules.minASpecPoints deve essere un intero tra 1 e 200.';
+    return translate(locale, 'backup.rulesMinASpec');
   }
   if (
     !Array.isArray(value.requireStarterLicenses) ||
     !value.requireStarterLicenses.every((id) => isOneOf(id, STARTER_LICENSE_IDS)) ||
     new Set(value.requireStarterLicenses).size !== value.requireStarterLicenses.length
   ) {
-    return 'rules.requireStarterLicenses deve contenere solo patenti B/A/IB/IA senza duplicati.';
+    return translate(locale, 'backup.rulesLicenses');
   }
   for (const field of [
     'eliminateOnLoss',
@@ -172,18 +173,22 @@ function validateRules(value: unknown): string | null {
     'allowFreeDealership',
     'onePrizePerEvent',
   ] as const) {
-    if (typeof value[field] !== 'boolean') return `rules.${field} deve essere true o false.`;
+    if (typeof value[field] !== 'boolean') return translate(locale, 'backup.fieldMustBeBoolean', { where: `rules.${field}` });
   }
   return null;
 }
 
-function validateUpgrades(value: unknown, where: string): string | null {
-  if (!isRecord(value)) return `${where}.upgrades mancante o non valido.`;
-  if (!isIntInRange(value.engineStage, 0, 3)) return `${where}.upgrades.engineStage deve essere 0-3.`;
+function validateUpgrades(value: unknown, where: string, locale: Locale): string | null {
+  if (!isRecord(value)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.upgrades` });
+  if (!isIntInRange(value.engineStage, 0, 3)) return translate(locale, 'backup.rangeInvalid', { where: `${where}.upgrades.engineStage`, min: 0, max: 3 });
   if (!isIntInRange(value.weightReductionStage, 0, 3)) {
-    return `${where}.upgrades.weightReductionStage deve essere 0-3.`;
+    return translate(locale, 'backup.rangeInvalid', {
+      where: `${where}.upgrades.weightReductionStage`,
+      min: 0,
+      max: 3,
+    });
   }
-  if (!isOneOf(value.exhaust, EXHAUST_TYPES)) return `${where}.upgrades.exhaust non valido.`;
+  if (!isOneOf(value.exhaust, EXHAUST_TYPES)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.upgrades.exhaust` });
   for (const field of [
     'turboOrSupercharger',
     'ecuChip',
@@ -193,113 +198,113 @@ function validateUpgrades(value: unknown, where: string): string | null {
     'customTransmission',
     'suspension',
   ] as const) {
-    if (typeof value[field] !== 'boolean') return `${where}.upgrades.${field} deve essere true o false.`;
+    if (typeof value[field] !== 'boolean') return translate(locale, 'backup.fieldMustBeBoolean', { where: `${where}.upgrades.${field}` });
   }
   return null;
 }
 
-function validateGarageCar(value: unknown, index: number): string | null {
+function validateGarageCar(value: unknown, index: number, locale: Locale): string | null {
   const where = `garageCars[${index}]`;
-  if (!isRecord(value)) return `${where} non è un oggetto valido.`;
-  if (!isNonEmptyString(value.id)) return `${where}.id mancante.`;
-  if (!isNonEmptyString(value.catalogCarId)) return `${where}.catalogCarId mancante.`;
-  if (!isOneOf(value.source, ACQUISITION_SOURCES)) return `${where}.source non valido.`;
-  if (!isOneOf(value.status, GARAGE_STATUSES)) return `${where}.status non valido (alive/dead/retired).`;
-  if (!isDateString(value.acquiredAt)) return `${where}.acquiredAt non è una data valida.`;
+  if (!isRecord(value)) return translate(locale, 'backup.recordInvalid', { where });
+  if (!isNonEmptyString(value.id)) return translate(locale, 'backup.fieldMissing', { where: `${where}.id` });
+  if (!isNonEmptyString(value.catalogCarId)) return translate(locale, 'backup.fieldMissing', { where: `${where}.catalogCarId` });
+  if (!isOneOf(value.source, ACQUISITION_SOURCES)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.source` });
+  if (!isOneOf(value.status, GARAGE_STATUSES)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.status` });
+  if (!isDateString(value.acquiredAt)) return translate(locale, 'backup.fieldMustBeDate', { where: `${where}.acquiredAt` });
   if (value.eliminatedAt !== undefined && !isDateString(value.eliminatedAt)) {
-    return `${where}.eliminatedAt non è una data valida.`;
+    return translate(locale, 'backup.fieldMustBeDate', { where: `${where}.eliminatedAt` });
   }
-  if (!isNullablePositiveNumber(value.currentHp)) return `${where}.currentHp deve essere un numero positivo o null.`;
+  if (!isNullablePositiveNumber(value.currentHp)) return translate(locale, 'backup.fieldPositiveOrNull', { where: `${where}.currentHp` });
   if (!isNullablePositiveNumber(value.currentWeightKg)) {
-    return `${where}.currentWeightKg deve essere un numero positivo o null.`;
+    return translate(locale, 'backup.fieldPositiveOrNull', { where: `${where}.currentWeightKg` });
   }
-  if (!isOneOf(value.frontTire, TIRE_COMPOUNDS)) return `${where}.frontTire non valido.`;
-  if (!isOneOf(value.rearTire, TIRE_COMPOUNDS)) return `${where}.rearTire non valido.`;
+  if (!isOneOf(value.frontTire, TIRE_COMPOUNDS)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.frontTire` });
+  if (!isOneOf(value.rearTire, TIRE_COMPOUNDS)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.rearTire` });
   if (!isFiniteNumber(value.downforceLevel) || value.downforceLevel < 0 || value.downforceLevel > 100) {
-    return `${where}.downforceLevel deve essere tra 0 e 100.`;
+    return translate(locale, 'backup.rangeInvalid', { where: `${where}.downforceLevel`, min: 0, max: 100 });
   }
   for (const field of ['nickname', 'sourceDetail', 'eliminationReason', 'notes'] as const) {
-    if (!isOptionalString(value[field])) return `${where}.${field} deve essere una stringa.`;
+    if (!isOptionalString(value[field])) return translate(locale, 'backup.fieldMustBeString', { where: `${where}.${field}` });
   }
-  return validateUpgrades(value.upgrades, where);
+  return validateUpgrades(value.upgrades, where, locale);
 }
 
-function validateCatalogCar(value: unknown, index: number): string | null {
+function validateCatalogCar(value: unknown, index: number, locale: Locale): string | null {
   const where = `customCatalogCars[${index}]`;
-  if (!isRecord(value)) return `${where} non è un oggetto valido.`;
-  if (!isNonEmptyString(value.id)) return `${where}.id mancante.`;
-  if (!isNonEmptyString(value.name)) return `${where}.name mancante.`;
-  if (!isNonEmptyString(value.manufacturer)) return `${where}.manufacturer mancante.`;
-  if (!isIntInRange(value.year, 1900, 2100)) return `${where}.year deve essere un anno plausibile.`;
-  if (!isOneOf(value.region, REGIONS)) return `${where}.region non valido.`;
-  if (!isOneOf(value.drivetrain, DRIVETRAINS)) return `${where}.drivetrain non valido.`;
-  if (!isOneOf(value.aspiration, ASPIRATIONS)) return `${where}.aspiration non valido.`;
-  if (!isOneOf(value.carClass, CAR_CLASSES)) return `${where}.carClass non valido.`;
-  if (!isNullablePositiveNumber(value.baseHp)) return `${where}.baseHp deve essere un numero positivo o null.`;
+  if (!isRecord(value)) return translate(locale, 'backup.recordInvalid', { where });
+  if (!isNonEmptyString(value.id)) return translate(locale, 'backup.fieldMissing', { where: `${where}.id` });
+  if (!isNonEmptyString(value.name)) return translate(locale, 'backup.fieldMissing', { where: `${where}.name` });
+  if (!isNonEmptyString(value.manufacturer)) return translate(locale, 'backup.fieldMissing', { where: `${where}.manufacturer` });
+  if (!isIntInRange(value.year, 1900, 2100)) return translate(locale, 'backup.yearInvalid', { where });
+  if (!isOneOf(value.region, REGIONS)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.region` });
+  if (!isOneOf(value.drivetrain, DRIVETRAINS)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.drivetrain` });
+  if (!isOneOf(value.aspiration, ASPIRATIONS)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.aspiration` });
+  if (!isOneOf(value.carClass, CAR_CLASSES)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.carClass` });
+  if (!isNullablePositiveNumber(value.baseHp)) return translate(locale, 'backup.fieldPositiveOrNull', { where: `${where}.baseHp` });
   if (!isNullablePositiveNumber(value.baseWeightKg)) {
-    return `${where}.baseWeightKg deve essere un numero positivo o null.`;
+    return translate(locale, 'backup.fieldPositiveOrNull', { where: `${where}.baseWeightKg` });
   }
   if (!isOneOf(value.verificationStatus, VERIFICATION_STATUSES)) {
-    return `${where}.verificationStatus non valido.`;
+    return translate(locale, 'backup.fieldInvalid', { where: `${where}.verificationStatus` });
   }
-  if (typeof value.sourceNote !== 'string') return `${where}.sourceNote deve essere una stringa.`;
+  if (typeof value.sourceNote !== 'string') return translate(locale, 'backup.fieldMustBeString', { where: `${where}.sourceNote` });
   return null;
 }
 
-function validateStarterLicense(value: unknown, index: number): string | null {
+function validateStarterLicense(value: unknown, index: number, locale: Locale): string | null {
   const where = `starterLicenses[${index}]`;
-  if (!isRecord(value)) return `${where} non è un oggetto valido.`;
-  if (!isOneOf(value.licenseId, STARTER_LICENSE_IDS)) return `${where}.licenseId non valido (B/A/IB/IA).`;
-  if (!isOneOf(value.medal, MEDAL_TIERS)) return `${where}.medal non valido.`;
-  if (!isOptionalString(value.assignedGarageCarId)) return `${where}.assignedGarageCarId deve essere una stringa.`;
+  if (!isRecord(value)) return translate(locale, 'backup.recordInvalid', { where });
+  if (!isOneOf(value.licenseId, STARTER_LICENSE_IDS)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.licenseId` });
+  if (!isOneOf(value.medal, MEDAL_TIERS)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.medal` });
+  if (!isOptionalString(value.assignedGarageCarId)) return translate(locale, 'backup.fieldMustBeString', { where: `${where}.assignedGarageCarId` });
   if (value.completedAt !== undefined && !isDateString(value.completedAt)) {
-    return `${where}.completedAt non è una data valida.`;
+    return translate(locale, 'backup.fieldMustBeDate', { where: `${where}.completedAt` });
   }
   return null;
 }
 
-function validateEventProgress(value: unknown, index: number): string | null {
+function validateEventProgress(value: unknown, index: number, locale: Locale): string | null {
   const where = `eventProgress[${index}]`;
-  if (!isRecord(value)) return `${where} non è un oggetto valido.`;
-  if (!isNonEmptyString(value.eventId)) return `${where}.eventId mancante.`;
-  if (typeof value.completed !== 'boolean') return `${where}.completed deve essere true o false.`;
-  if (!isIntInRange(value.attempts, 0, 100_000)) return `${where}.attempts deve essere un intero >= 0.`;
+  if (!isRecord(value)) return translate(locale, 'backup.recordInvalid', { where });
+  if (!isNonEmptyString(value.eventId)) return translate(locale, 'backup.fieldMissing', { where: `${where}.eventId` });
+  if (typeof value.completed !== 'boolean') return translate(locale, 'backup.fieldMustBeBoolean', { where: `${where}.completed` });
+  if (!isIntInRange(value.attempts, 0, 100_000)) return translate(locale, 'backup.attemptsInvalid', { where });
   if (value.bestPosition !== undefined && !isIntInRange(value.bestPosition, 1, 100)) {
-    return `${where}.bestPosition deve essere un intero >= 1.`;
+    return translate(locale, 'backup.bestPositionInvalid', { where });
   }
   if (
     value.bestASpecPoints !== undefined &&
     (!isFiniteNumber(value.bestASpecPoints) || value.bestASpecPoints < 0)
   ) {
-    return `${where}.bestASpecPoints deve essere un numero >= 0.`;
+    return translate(locale, 'backup.fieldNonNegative', { where: `${where}.bestASpecPoints` });
   }
-  if (!isOptionalString(value.prizeClaimedCarId)) return `${where}.prizeClaimedCarId deve essere una stringa.`;
+  if (!isOptionalString(value.prizeClaimedCarId)) return translate(locale, 'backup.fieldMustBeString', { where: `${where}.prizeClaimedCarId` });
   if (value.completedAt !== undefined && !isDateString(value.completedAt)) {
-    return `${where}.completedAt non è una data valida.`;
+    return translate(locale, 'backup.fieldMustBeDate', { where: `${where}.completedAt` });
   }
   return null;
 }
 
-function validateRaceLog(value: unknown, index: number): string | null {
+function validateRaceLog(value: unknown, index: number, locale: Locale): string | null {
   const where = `raceLogs[${index}]`;
-  if (!isRecord(value)) return `${where} non è un oggetto valido.`;
-  if (!isNonEmptyString(value.id)) return `${where}.id mancante.`;
-  if (!isDateString(value.timestamp)) return `${where}.timestamp non è una data valida.`;
-  if (!isNonEmptyString(value.eventId)) return `${where}.eventId mancante.`;
-  if (!isNonEmptyString(value.eventName)) return `${where}.eventName mancante.`;
-  if (!isNonEmptyString(value.garageCarId)) return `${where}.garageCarId mancante.`;
-  if (!isNonEmptyString(value.carLabel)) return `${where}.carLabel mancante.`;
-  if (!isIntInRange(value.position, 1, 100)) return `${where}.position deve essere un intero >= 1.`;
+  if (!isRecord(value)) return translate(locale, 'backup.recordInvalid', { where });
+  if (!isNonEmptyString(value.id)) return translate(locale, 'backup.fieldMissing', { where: `${where}.id` });
+  if (!isDateString(value.timestamp)) return translate(locale, 'backup.fieldMustBeDate', { where: `${where}.timestamp` });
+  if (!isNonEmptyString(value.eventId)) return translate(locale, 'backup.fieldMissing', { where: `${where}.eventId` });
+  if (!isNonEmptyString(value.eventName)) return translate(locale, 'backup.fieldMissing', { where: `${where}.eventName` });
+  if (!isNonEmptyString(value.garageCarId)) return translate(locale, 'backup.fieldMissing', { where: `${where}.garageCarId` });
+  if (!isNonEmptyString(value.carLabel)) return translate(locale, 'backup.fieldMissing', { where: `${where}.carLabel` });
+  if (!isIntInRange(value.position, 1, 100)) return translate(locale, 'backup.positionInvalid', { where });
   if (!isFiniteNumber(value.aspecPoints) || value.aspecPoints < 0) {
-    return `${where}.aspecPoints deve essere un numero >= 0.`;
+    return translate(locale, 'backup.fieldNonNegative', { where: `${where}.aspecPoints` });
   }
-  if (typeof value.isChampionship !== 'boolean') return `${where}.isChampionship deve essere true o false.`;
-  if (!isOneOf(value.outcome, RACE_OUTCOMES)) return `${where}.outcome non valido (win/loss/dnf).`;
+  if (typeof value.isChampionship !== 'boolean') return translate(locale, 'backup.fieldMustBeBoolean', { where: `${where}.isChampionship` });
+  if (!isOneOf(value.outcome, RACE_OUTCOMES)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.outcome` });
   if (typeof value.causedElimination !== 'boolean') {
-    return `${where}.causedElimination deve essere true o false.`;
+    return translate(locale, 'backup.fieldMustBeBoolean', { where: `${where}.causedElimination` });
   }
   for (const field of ['championshipName', 'notes'] as const) {
-    if (!isOptionalString(value[field])) return `${where}.${field} deve essere una stringa.`;
+    if (!isOptionalString(value[field])) return translate(locale, 'backup.fieldMustBeString', { where: `${where}.${field}` });
   }
   return null;
 }
@@ -307,32 +312,35 @@ function validateRaceLog(value: unknown, index: number): string | null {
 function validateSection(
   candidate: UnknownRecord,
   section: string,
-  validateRecord: (value: unknown, index: number) => string | null,
+  validateRecord: (value: unknown, index: number, locale: Locale) => string | null,
   idField: string,
   required: boolean,
+  locale: Locale,
 ): string | null {
   const value = candidate[section];
   if (value === undefined) {
-    return required ? `Sezione "${section}" mancante.` : null;
+    return required ? translate(locale, 'backup.sectionMissing', { section }) : null;
   }
-  if (!Array.isArray(value)) return `Sezione "${section}" non è una lista.`;
+  if (!Array.isArray(value)) return translate(locale, 'backup.sectionNotList', { section });
   if (value.length > MAX_RECORDS_PER_SECTION) {
-    return `Sezione "${section}" troppo grande (${value.length} record): file non plausibile come backup.`;
+    return translate(locale, 'backup.sectionTooLarge', { section, count: value.length });
   }
   const seenIds = new Set<string>();
   for (let i = 0; i < value.length; i += 1) {
-    const error = validateRecord(value[i], i);
+    const error = validateRecord(value[i], i, locale);
     if (error) return error;
     const id = (value[i] as UnknownRecord)[idField];
     if (typeof id === 'string') {
-      if (seenIds.has(id)) return `${section}[${i}].${idField} duplicato: "${id}".`;
+      if (seenIds.has(id)) {
+        return translate(locale, 'backup.duplicateId', { section, index: i, field: idField, id });
+      }
       seenIds.add(id);
     }
   }
   return null;
 }
 
-export function parseAndValidateBackup(rawJson: string): {
+export function parseAndValidateBackup(rawJson: string, locale: Locale = 'en'): {
   ok: true;
   payload: BackupPayload;
 } | {
@@ -343,43 +351,44 @@ export function parseAndValidateBackup(rawJson: string): {
   try {
     parsed = JSON.parse(rawJson);
   } catch {
-    return { ok: false, error: 'File JSON non valido o corrotto.' };
+    return { ok: false, error: translate(locale, 'backup.invalidJson') };
   }
 
   if (!isRecord(parsed)) {
-    return { ok: false, error: 'Struttura backup non valida.' };
+    return { ok: false, error: translate(locale, 'backup.invalidStructure') };
   }
 
   const candidate = parsed;
 
   if (!isIntInRange(candidate.schemaVersion, 1, Number.MAX_SAFE_INTEGER)) {
-    return { ok: false, error: 'schemaVersion mancante o non supportata.' };
+    return { ok: false, error: translate(locale, 'backup.schemaMissing') };
   }
   if (candidate.schemaVersion > SUPPORTED_BACKUP_SCHEMA_VERSION) {
     return {
       ok: false,
-      error:
-        `Backup creato da una versione più nuova dell'app (schemaVersion ${candidate.schemaVersion}, ` +
-        `supportata fino alla ${SUPPORTED_BACKUP_SCHEMA_VERSION}). Aggiorna l'app prima di importarlo.`,
+      error: translate(locale, 'backup.schemaTooNew', {
+        found: candidate.schemaVersion,
+        supported: SUPPORTED_BACKUP_SCHEMA_VERSION,
+      }),
     };
   }
 
   if (!isNonEmptyString(candidate.datasetVersion)) {
-    return { ok: false, error: 'datasetVersion mancante o non valida.' };
+    return { ok: false, error: translate(locale, 'backup.datasetVersionInvalid') };
   }
   if (!isDateString(candidate.exportedAt)) {
-    return { ok: false, error: 'exportedAt mancante o non è una data valida.' };
+    return { ok: false, error: translate(locale, 'backup.exportedAtInvalid') };
   }
 
-  const rulesError = validateRules(candidate.rules);
+  const rulesError = validateRules(candidate.rules, locale);
   if (rulesError) return { ok: false, error: rulesError };
 
   const sectionChecks: Array<string | null> = [
-    validateSection(candidate, 'garageCars', validateGarageCar, 'id', true),
-    validateSection(candidate, 'customCatalogCars', validateCatalogCar, 'id', false),
-    validateSection(candidate, 'starterLicenses', validateStarterLicense, 'licenseId', true),
-    validateSection(candidate, 'eventProgress', validateEventProgress, 'eventId', true),
-    validateSection(candidate, 'raceLogs', validateRaceLog, 'id', true),
+    validateSection(candidate, 'garageCars', validateGarageCar, 'id', true, locale),
+    validateSection(candidate, 'customCatalogCars', validateCatalogCar, 'id', false, locale),
+    validateSection(candidate, 'starterLicenses', validateStarterLicense, 'licenseId', true, locale),
+    validateSection(candidate, 'eventProgress', validateEventProgress, 'eventId', true, locale),
+    validateSection(candidate, 'raceLogs', validateRaceLog, 'id', true, locale),
   ];
   for (const error of sectionChecks) {
     if (error) return { ok: false, error };
@@ -436,6 +445,7 @@ export type BackupExportResult =
 export async function exportBackupFile(
   payload: BackupPayload,
   fileName: string = backupFileName(),
+  locale: Locale = 'en',
 ): Promise<BackupExportResult> {
   const { Capacitor } = await import('@capacitor/core');
 
@@ -460,16 +470,18 @@ export async function exportBackupFile(
     uri = written.uri;
   } catch (err) {
     throw new Error(
-      `Impossibile scrivere il file di backup sul dispositivo: ${err instanceof Error ? err.message : String(err)}`,
+      translate(locale, 'backup.writeFailed', {
+        error: err instanceof Error ? err.message : String(err),
+      }),
     );
   }
 
   try {
     await Share.share({
-      title: 'Backup GT4 Spec II Nuzlocke',
-      text: 'Backup JSON della run GT4 Spec II Nuzlocke',
+      title: translate(locale, 'backup.shareTitle'),
+      text: translate(locale, 'backup.shareText'),
       files: [uri],
-      dialogTitle: 'Salva o condividi il backup',
+      dialogTitle: translate(locale, 'backup.shareDialogTitle'),
     });
     return { method: 'native-share', fileName };
   } catch (err) {
@@ -477,7 +489,7 @@ export async function exportBackupFile(
     if (/cancel/i.test(message)) {
       return { method: 'native-share-cancelled', fileName };
     }
-    throw new Error(`Condivisione del backup non riuscita: ${message}`);
+    throw new Error(translate(locale, 'backup.shareFailed', { error: message }));
   }
 }
 

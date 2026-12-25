@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import { PlusCircle } from 'lucide-react';
+import { useI18n } from '../i18n';
 import type { Aspiration, CarClass, CatalogCar, Drivetrain, Region } from '../domain/types';
 
 interface QuickAddCatalogCarProps {
   onAddCustomCar: (car: CatalogCar) => void;
 }
 
+/** Vuoto => null (non verificato); presente ma non positivo/numerico => undefined (invalido). */
+function parseOptionalPositive(raw: string): number | null | undefined {
+  if (!raw.trim()) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
 export function QuickAddCatalogCar({ onAddCustomCar }: QuickAddCatalogCarProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [manufacturer, setManufacturer] = useState('');
@@ -17,12 +26,12 @@ export function QuickAddCatalogCar({ onAddCustomCar }: QuickAddCatalogCarProps) 
   const [carClass, setCarClass] = useState<CarClass>('Normal');
   const [baseHp, setBaseHp] = useState('');
   const [baseWeightKg, setBaseWeightKg] = useState('');
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   if (!open) {
     return (
       <button type="button" className="btn" onClick={() => setOpen(true)}>
-        <PlusCircle size={15} /> Non trovi un&apos;auto? Aggiungila al catalogo locale
+        <PlusCircle size={15} /> {t('quickAdd.open')}
       </button>
     );
   }
@@ -38,33 +47,33 @@ export function QuickAddCatalogCar({ onAddCustomCar }: QuickAddCatalogCarProps) 
       }}
     >
       <div className="panel-header" style={{ marginBottom: 10 }}>
-        <strong style={{ fontSize: '0.92rem' }}>Aggiungi nuova vettura al catalogo locale (stato: unverified)</strong>
-        <button type="button" className="btn" onClick={() => setOpen(false)}>Chiudi</button>
+        <strong style={{ fontSize: '0.92rem' }}>{t('quickAdd.title')}</strong>
+        <button type="button" className="btn" onClick={() => setOpen(false)}>{t('common.close')}</button>
       </div>
 
-      {feedback && <div className="alert success">{feedback}</div>}
+      {feedback && <div className={`alert ${feedback.type}`}>{feedback.text}</div>}
 
       <div className="form-row">
         <div className="field">
-          <label>Nome completo auto (es. Suzuki ESCUDO Dirt Trial Car &apos;98)</label>
+          <label>{t('quickAdd.nameLabel')}</label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Marca Modello 'AA"
+            placeholder={t('quickAdd.namePlaceholder')}
           />
         </div>
         <div className="field">
-          <label>Costruttore</label>
+          <label>{t('quickAdd.manufacturerLabel')}</label>
           <input
             type="text"
             value={manufacturer}
             onChange={(e) => setManufacturer(e.target.value)}
-            placeholder="es. Suzuki"
+            placeholder={t('quickAdd.manufacturerPlaceholder')}
           />
         </div>
         <div className="field">
-          <label>Anno</label>
+          <label>{t('quickAdd.yearLabel')}</label>
           <input
             type="number"
             min={1886}
@@ -77,7 +86,7 @@ export function QuickAddCatalogCar({ onAddCustomCar }: QuickAddCatalogCarProps) 
 
       <div className="form-row">
         <div className="field">
-          <label>Regione</label>
+          <label>{t('quickAdd.regionLabel')}</label>
           <select value={region} onChange={(e) => setRegion(e.target.value as Region)}>
             <option value="JP">JP</option>
             <option value="EU">EU</option>
@@ -88,7 +97,7 @@ export function QuickAddCatalogCar({ onAddCustomCar }: QuickAddCatalogCarProps) 
           </select>
         </div>
         <div className="field">
-          <label>Trazione</label>
+          <label>{t('quickAdd.drivetrainLabel')}</label>
           <select value={drivetrain} onChange={(e) => setDrivetrain(e.target.value as Drivetrain)}>
             <option value="FF">FF</option>
             <option value="FR">FR</option>
@@ -98,7 +107,7 @@ export function QuickAddCatalogCar({ onAddCustomCar }: QuickAddCatalogCarProps) 
           </select>
         </div>
         <div className="field">
-          <label>Aspirazione</label>
+          <label>{t('quickAdd.aspirationLabel')}</label>
           <select value={aspiration} onChange={(e) => setAspiration(e.target.value as Aspiration)}>
             <option value="NA">NA</option>
             <option value="Turbo">Turbo</option>
@@ -108,7 +117,7 @@ export function QuickAddCatalogCar({ onAddCustomCar }: QuickAddCatalogCarProps) 
           </select>
         </div>
         <div className="field">
-          <label>Classe</label>
+          <label>{t('quickAdd.classLabel')}</label>
           <select value={carClass} onChange={(e) => setCarClass(e.target.value as CarClass)}>
             <option value="Normal">Normal</option>
             <option value="Tuner">Tuner</option>
@@ -121,19 +130,21 @@ export function QuickAddCatalogCar({ onAddCustomCar }: QuickAddCatalogCarProps) 
 
       <div className="form-row">
         <div className="field">
-          <label>CV stock (opzionale)</label>
+          <label>{t('quickAdd.stockHpLabel')}</label>
           <input
             type="number"
-            placeholder="lascia vuoto se non verificato"
+            min={1}
+            placeholder={t('quickAdd.leaveEmpty')}
             value={baseHp}
             onChange={(e) => setBaseHp(e.target.value)}
           />
         </div>
         <div className="field">
-          <label>Peso kg (opzionale)</label>
+          <label>{t('quickAdd.weightLabel')}</label>
           <input
             type="number"
-            placeholder="lascia vuoto se non verificato"
+            min={1}
+            placeholder={t('quickAdd.leaveEmpty')}
             value={baseWeightKg}
             onChange={(e) => setBaseWeightKg(e.target.value)}
           />
@@ -148,6 +159,13 @@ export function QuickAddCatalogCar({ onAddCustomCar }: QuickAddCatalogCarProps) 
           const cleanMfg = manufacturer.trim() || cleanName.split(' ')[0] || 'Custom';
           if (!cleanName) return;
 
+          const parsedHp = parseOptionalPositive(baseHp);
+          const parsedWeightKg = parseOptionalPositive(baseWeightKg);
+          if (parsedHp === undefined || parsedWeightKg === undefined) {
+            setFeedback({ type: 'error', text: t('quickAdd.invalidSpecs') });
+            return;
+          }
+
           const newEntry: CatalogCar = {
             id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             name: cleanName,
@@ -157,21 +175,21 @@ export function QuickAddCatalogCar({ onAddCustomCar }: QuickAddCatalogCarProps) 
             drivetrain,
             aspiration,
             carClass,
-            baseHp: baseHp.trim() ? Number(baseHp) : null,
-            baseWeightKg: baseWeightKg.trim() ? Number(baseWeightKg) : null,
+            baseHp: parsedHp,
+            baseWeightKg: parsedWeightKg,
             verificationStatus: 'unverified',
-            sourceNote: 'Aggiunta manualmente dall’utente nel catalogo locale (non verificata da GTSpecDB).',
+            sourceNote: t('quickAdd.sourceNote'),
           };
 
           onAddCustomCar(newEntry);
-          setFeedback(`"${cleanName}" aggiunta al catalogo locale! Ora puoi selezionarla nel menu a tendina.`);
+          setFeedback({ type: 'success', text: t('quickAdd.added', { name: cleanName }) });
           setName('');
           setManufacturer('');
           setBaseHp('');
           setBaseWeightKg('');
         }}
       >
-        Salva nel Catalogo Locale
+        {t('quickAdd.save')}
       </button>
     </div>
   );

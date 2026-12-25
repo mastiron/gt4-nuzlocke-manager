@@ -1,14 +1,30 @@
 import { useState } from 'react';
 import { Award, CheckCircle2 } from 'lucide-react';
 import { STARTER_LICENSES } from '../data/licenses';
+import { useI18n, type MessageKey } from '../i18n';
+import { localizeLicense } from '../i18n/dataNotes';
 import { QuickAddCatalogCar } from './QuickAddCatalogCar';
 import type {
   CatalogCar,
   GarageCar,
+  GarageCarStatus,
   MedalTier,
   StarterLicenseId,
   StarterLicenseProgress,
 } from '../domain/types';
+
+const MEDAL_KEYS: Record<MedalTier, MessageKey> = {
+  none: 'common.none',
+  bronze: 'common.bronze',
+  silver: 'common.silver',
+  gold: 'common.gold',
+};
+
+const STATUS_KEYS: Record<GarageCarStatus, MessageKey> = {
+  alive: 'common.alive',
+  dead: 'common.eliminated',
+  retired: 'common.retired',
+};
 
 interface StarterLicensesPanelProps {
   catalog: CatalogCar[];
@@ -30,22 +46,34 @@ export function StarterLicensesPanel({
   onAssignStarter,
   onAddCustomCatalogCar,
 }: StarterLicensesPanelProps) {
+  const { locale, t } = useI18n();
   const [selectedCarByLicense, setSelectedCarByLicense] = useState<Record<string, string>>({});
   const [medalByLicense, setMedalByLicense] = useState<Record<string, MedalTier>>({});
   const [nicknameByLicense, setNicknameByLicense] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  /** Specifiche stock per le option del catalogo: HP/peso e kg/HP se noti. */
+  const catalogSpecsLabel = (car: CatalogCar): string => {
+    const parts: string[] = [];
+    if (car.baseHp !== null) parts.push(`${car.baseHp} HP`);
+    if (car.baseWeightKg !== null) parts.push(`${car.baseWeightKg} kg`);
+    if (car.baseHp !== null && car.baseWeightKg !== null && car.baseHp > 0) {
+      parts.push(`${(car.baseWeightKg / car.baseHp).toFixed(2)} kg/HP`);
+    }
+    return parts.length > 0 ? parts.join(' · ') : t('common.unknownSpecs');
+  };
+
   return (
     <section className="panel">
       <div className="panel-header">
         <h2 className="panel-title">
-          <Award size={18} color="#f6c75e" /> Patenti Starter (B, A, IB, IA — Premio Bronzo)
+          <Award size={18} color="#f6c75e" /> {t('licenses.title')}
         </h2>
-        <span className="tag gold">Selezione obbligatoria da catalogo</span>
+        <span className="tag gold">{t('licenses.tag')}</span>
       </div>
 
       <p className="muted" style={{ marginTop: 0 }}>
-        Ogni patente starter sblocca una vettura del pool Randomizer. Seleziona l&apos;auto direttamente dal catalogo GT4 Spec II v1.10 (nessun inserimento manuale obbligatorio).
+        {t('licenses.intro')}
       </p>
 
       {feedback && (
@@ -53,7 +81,8 @@ export function StarterLicensesPanel({
       )}
 
       <div className="grid-2">
-        {STARTER_LICENSES.map((lic) => {
+        {STARTER_LICENSES.map((rawLic) => {
+          const lic = localizeLicense(rawLic, locale);
           const progress = starterLicenses.find((p) => p.licenseId === lic.id);
           const assignedCar = progress?.assignedGarageCarId
             ? garage.find((g) => g.id === progress.assignedGarageCarId)
@@ -82,8 +111,8 @@ export function StarterLicensesPanel({
               </div>
 
               <div className="tag-row">
-                <span className="tag verified">Verificata</span>
-                <span className="tag gold">Target: Bronzo</span>
+                <span className="tag verified">{t('licenses.verifiedTag')}</span>
+                <span className="tag gold">{t('licenses.targetBronze')}</span>
               </div>
 
               <div className="muted" style={{ fontSize: '0.78rem' }}>
@@ -92,17 +121,17 @@ export function StarterLicensesPanel({
 
               {assignedCar && assignedCatalog ? (
                 <div className="alert success" style={{ marginBottom: 0 }}>
-                  <strong>Auto assegnata:</strong> {assignedCar.nickname ? `${assignedCar.nickname} (${assignedCatalog.name})` : assignedCatalog.name}
+                  <strong>{t('licenses.assignedCar')}</strong> {assignedCar.nickname ? `${assignedCar.nickname} (${assignedCatalog.name})` : assignedCatalog.name}
                   {' · '}
-                  Medaglia: <strong>{progress?.medal}</strong>
+                  {t('licenses.medal')} <strong>{t(MEDAL_KEYS[progress?.medal ?? 'none'])}</strong>
                   {' · '}
-                  Stato: <strong>{assignedCar.status === 'alive' ? 'Viva' : assignedCar.status}</strong>
+                  {t('licenses.status')} <strong>{t(STATUS_KEYS[assignedCar.status])}</strong>
                 </div>
               ) : (
                 <>
                   <div className="form-row" style={{ marginBottom: 0 }}>
                     <div className="field">
-                      <label>Auto Premio Randomizer (da catalogo)</label>
+                      <label>{t('licenses.prizeCarLabel')}</label>
                       <select
                         value={selectedCarId}
                         onChange={(e) =>
@@ -111,7 +140,7 @@ export function StarterLicensesPanel({
                       >
                         {catalog.map((car) => (
                           <option key={car.id} value={car.id}>
-                            {car.name} [{car.drivetrain} · {car.region}]
+                            {car.name} [{car.drivetrain} · {car.region}] · {catalogSpecsLabel(car)}
                             {car.isSpecIINewV110 ? ' ★ v1.10' : ''}
                           </option>
                         ))}
@@ -120,7 +149,7 @@ export function StarterLicensesPanel({
                   </div>
                   <div className="form-row" style={{ marginBottom: 0 }}>
                     <div className="field">
-                      <label>Medaglia ottenuta</label>
+                      <label>{t('licenses.medalLabel')}</label>
                       <select
                         value={selectedMedal}
                         onChange={(e) =>
@@ -130,16 +159,16 @@ export function StarterLicensesPanel({
                           }))
                         }
                       >
-                        <option value="bronze">Bronzo (starter)</option>
-                        <option value="silver">Argento</option>
-                        <option value="gold">Oro</option>
+                        <option value="bronze">{t('licenses.medalBronze')}</option>
+                        <option value="silver">{t('licenses.medalSilver')}</option>
+                        <option value="gold">{t('licenses.medalGold')}</option>
                       </select>
                     </div>
                     <div className="field">
-                      <label>Soprannome (opzionale)</label>
+                      <label>{t('garage.nicknameLabel')}</label>
                       <input
                         type="text"
-                        placeholder="es. Prima Stella"
+                        placeholder={t('licenses.nicknamePlaceholder')}
                         value={nickname}
                         onChange={(e) =>
                           setNicknameByLicense((prev) => ({ ...prev, [lic.id]: e.target.value }))
@@ -160,17 +189,17 @@ export function StarterLicensesPanel({
                       if (res.ok) {
                         setFeedback({
                           type: 'success',
-                          text: `Patente ${lic.id} registrata e auto aggiunta al garage!`,
+                          text: t('licenses.registered', { license: lic.id }),
                         });
                       } else {
                         setFeedback({
                           type: 'error',
-                          text: res.error ?? 'Impossibile assegnare la patente.',
+                          text: res.error ?? t('licenses.registerFailed'),
                         });
                       }
                     }}
                   >
-                    Registra Patente {lic.id} &amp; Aggiungi Auto
+                    {t('licenses.registerButton', { license: lic.id })}
                   </button>
                 </>
               )}

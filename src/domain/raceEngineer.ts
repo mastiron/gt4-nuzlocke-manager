@@ -7,6 +7,7 @@ import type {
   RaceEngineerIssue,
   TireCompound,
 } from './types';
+import { translate, type Locale } from '../i18n/messages';
 
 /**
  * Scala empirica aderenza pneumatici per la stima dei punti A-Spec in GT4.
@@ -28,8 +29,10 @@ const TIRE_GRIP_INDEX: Record<TireCompound, number> = {
   R5_Qualifying: 1.50,
 };
 
-export function getTireLabel(tire: TireCompound): string {
-  const labels: Record<TireCompound, string> = {
+export function getTireLabel(tire: TireCompound, locale: Locale = 'en'): string {
+  if (tire === 'Dirt') return translate(locale, 'tire.Dirt');
+  if (tire === 'Snow') return translate(locale, 'tire.Snow');
+  const labels: Record<Exclude<TireCompound, 'Dirt' | 'Snow'>, string> = {
     N1_Economy: 'N1 Economy',
     N2_Comfort: 'N2 Comfort',
     N3_Street: 'N3 Street',
@@ -41,8 +44,6 @@ export function getTireLabel(tire: TireCompound): string {
     R3_RacingMedium: 'R3 Racing Medium',
     R4_RacingSoft: 'R4 Racing Soft',
     R5_Qualifying: 'R5 Qualifying',
-    Dirt: 'Dirt (Sterrato)',
-    Snow: 'Snow (Neve)',
   };
   return labels[tire];
 }
@@ -64,8 +65,30 @@ export function getEffectiveWeightKg(garageCar: GarageCar, catalogCar: CatalogCa
 
 /**
  * Stima empirica punti A-Spec (range 1..200).
- * Non sostituisce la lettura in-game prima di entrare in pista, ma fornisce un'indicazione
- * basata su rapporto peso/potenza, gomme anteriori e carico aerodinamico.
+ * Non sostituisce la lettura in-game prima di entrare in pista.
+ *
+ * GT4 non ha "PP": assegna punti A-Spec 1..200 in base allo svantaggio
+ * rispetto allo schieramento avversario (~60 pt a parità di auto, ~100 pt
+ * con un'auto leggermente svantaggiata). La formula precedente comprimeva
+ * tutto nel rapporto peso/potenza (ln * 145) e sottostimava fortemente
+ * potenza e downforce; qui potenza e peso sono termini separati, calibrati
+ * sulle osservazioni community GTPlanet (Japan Championship, 300ZX):
+ *  - potenza 337 -> 372 HP (+10,4%, coppia inclusa): 142 -> 108 pt (-34)
+ *    => termine potenza logaritmico, coefficiente ~340
+ *       (-340 * ln(1,104) ~= -34);
+ *  - +100 kg di zavorra su ~1520 kg: ~+13 pt (il peso è un fattore
+ *    indipendente, ~8 kg = 1 pt) => termine peso relativo ~195
+ *    (195 * 100/1520 ~= +13);
+ *  - gomme anteriori S2 -> S1: ~+11 pt per gradino => ~180 sul grip index
+ *    (180 * (1,08 - 1,02) ~= +11); GT4 pesa soprattutto l'asse anteriore;
+ *  - somma wing 30 -> 60: ~-25 pt => ~0,5 pt per livello sulla nostra
+ *    scala downforce 0..100 (0 -> 60 livelli = -30 pt).
+ *
+ * Limiti noti: la coppia non è modellata (l'osservazione potenza la include,
+ * quindi il coefficiente 340 la assorbe in media); lo schieramento tipico
+ * avversario del dataset non è verificato; drivetrain, aspirazione e
+ * pneumatici posteriori non entrano nel calcolo. Per questo l'analisi
+ * espone anche un intervallo (estimatedASpecRange), non solo il punto.
  */
 function estimateASpecScore(params: {
   playerHp: number;
@@ -76,20 +99,21 @@ function estimateASpecScore(params: {
   opponentWeightKg: number;
   opponentTire: TireCompound;
 }): number {
-  const playerPwr = params.playerWeightKg / Math.max(1, params.playerHp);
-  const opponentPwr = params.opponentWeightKg / Math.max(1, params.opponentHp);
+  // Potenza: più HP degli avversari => meno punti (logaritmico, ~340).
+  const powerTerm = -340 * Math.log(Math.max(1, params.playerHp) / Math.max(1, params.opponentHp));
 
-  // Rapporto prestazioni: > 1 significa che l'auto del giocatore è svantaggiata (più punti A-Spec)
-  const pwrLogDiff = Math.log(playerPwr / opponentPwr) * 145;
+  // Peso: fattore indipendente dalla potenza, relativo agli avversari (~195).
+  const weightTerm = 195 * (params.playerWeightKg / Math.max(1, params.opponentWeightKg) - 1);
 
+  // Gomme anteriori più dure degli avversari => più punti (~180 sul grip).
   const playerGrip = TIRE_GRIP_INDEX[params.playerFrontTire];
   const oppGrip = TIRE_GRIP_INDEX[params.opponentTire];
-  const tireDiff = (oppGrip - playerGrip) * 160;
+  const tireTerm = (oppGrip - playerGrip) * 180;
 
-  // Downforce elevato riduce i punti A-Spec
-  const aeroPenalty = (params.playerDownforce / 100) * 18;
+  // Downforce elevato riduce i punti A-Spec (~0,5 pt per livello 0..100).
+  const aeroPenalty = params.playerDownforce * 0.5;
 
-  const raw = Math.round(60 + pwrLogDiff + tireDiff - aeroPenalty);
+  const raw = Math.round(60 + powerTerm + weightTerm + tireTerm - aeroPenalty);
   return Math.max(1, Math.min(200, raw));
 }
 
@@ -98,8 +122,10 @@ export function analyzeCarForEvent(params: {
   catalogCar: CatalogCar;
   event: GameEvent;
   targetASpecPoints?: number;
+  locale?: Locale;
 }): RaceEngineerAnalysis {
   const { garageCar, catalogCar, event } = params;
+  const locale = params.locale ?? 'en';
   const targetASpec = params.targetASpecPoints ?? 100;
   const issues: RaceEngineerIssue[] = [];
   const recommendations: string[] = [];
@@ -114,7 +140,7 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'CAR_NOT_ALIVE',
       severity: 'error',
-      message: `L'auto è in stato "${garageCar.status}" e non può partecipare a nuove gare.`,
+      message: translate(locale, 'engineer.issue.carNotAlive', { status: garageCar.status }),
     });
   }
 
@@ -123,7 +149,10 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'REGION_MISMATCH',
       severity: 'error',
-      message: `Regione non valida: richiesta ${reg.allowedRegions.join('/')}, auto ${catalogCar.region}.`,
+      message: translate(locale, 'engineer.issue.regionMismatch', {
+        required: reg.allowedRegions.join('/'),
+        actual: catalogCar.region,
+      }),
     });
   }
 
@@ -131,7 +160,10 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'DRIVETRAIN_MISMATCH',
       severity: 'error',
-      message: `Trazione non ammessa: richiesta ${reg.allowedDrivetrains.join('/')}, auto ${effectiveDrivetrain}.`,
+      message: translate(locale, 'engineer.issue.drivetrainMismatch', {
+        required: reg.allowedDrivetrains.join('/'),
+        actual: effectiveDrivetrain,
+      }),
     });
   }
 
@@ -139,7 +171,10 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'ASPIRATION_MISMATCH',
       severity: 'error',
-      message: `Aspirazione non ammessa: richiesta ${reg.allowedAspirations.join('/')}, auto ${catalogCar.aspiration}.`,
+      message: translate(locale, 'engineer.issue.aspirationMismatch', {
+        required: reg.allowedAspirations.join('/'),
+        actual: catalogCar.aspiration,
+      }),
     });
   }
 
@@ -147,7 +182,10 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'CLASS_MISMATCH',
       severity: 'error',
-      message: `Classe non ammessa: richiesta ${reg.allowedCarClasses.join('/')}, auto ${catalogCar.carClass}.`,
+      message: translate(locale, 'engineer.issue.classMismatch', {
+        required: reg.allowedCarClasses.join('/'),
+        actual: catalogCar.carClass,
+      }),
     });
   }
 
@@ -155,7 +193,7 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'CLASS_DISALLOWED',
       severity: 'error',
-      message: `Classe vietata: ${catalogCar.carClass} non può entrare in questo evento.`,
+      message: translate(locale, 'engineer.issue.classDisallowed', { actual: catalogCar.carClass }),
     });
   }
 
@@ -163,7 +201,9 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'MANUFACTURER_MISMATCH',
       severity: 'error',
-      message: `Costruttore non ammesso: ammessi ${reg.allowedManufacturers.join(', ')}.`,
+      message: translate(locale, 'engineer.issue.manufacturerMismatch', {
+        required: reg.allowedManufacturers.join(', '),
+      }),
     });
   }
 
@@ -171,7 +211,10 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'YEAR_TOO_OLD',
       severity: 'error',
-      message: `Anno non valido: richiesto >= ${reg.minYear}, auto del ${catalogCar.year}.`,
+      message: translate(locale, 'engineer.issue.yearTooOld', {
+        required: reg.minYear,
+        actual: catalogCar.year,
+      }),
     });
   }
 
@@ -179,7 +222,10 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'YEAR_TOO_NEW',
       severity: 'error',
-      message: `Anno non valido: richiesto <= ${reg.maxYear}, auto del ${catalogCar.year}.`,
+      message: translate(locale, 'engineer.issue.yearTooNew', {
+        required: reg.maxYear,
+        actual: catalogCar.year,
+      }),
     });
   }
 
@@ -187,7 +233,7 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'OVER_HP_LIMIT',
       severity: 'error',
-      message: `Potenza eccessiva: limite ${reg.maxHp} HP, auto attuale ${effectiveHp} HP.`,
+      message: translate(locale, 'engineer.issue.overHp', { limit: reg.maxHp, actual: effectiveHp }),
     });
   }
 
@@ -195,7 +241,10 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'OVER_LENGTH_LIMIT',
       severity: 'error',
-      message: `Lunghezza oltre limite: max ${reg.maxLengthMm} mm, auto ${catalogCar.lengthMm} mm.`,
+      message: translate(locale, 'engineer.issue.overLength', {
+        limit: reg.maxLengthMm,
+        actual: catalogCar.lengthMm,
+      }),
     });
   }
 
@@ -203,7 +252,7 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'NOT_CONVERTIBLE',
       severity: 'error',
-      message: 'Evento riservato ad auto aperte / Roadster / Convertible.',
+      message: translate(locale, 'engineer.issue.convertibleOnly'),
     });
   }
 
@@ -211,7 +260,7 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'NOT_TRUCK',
       severity: 'error',
-      message: 'Evento riservato a pickup / sport truck.',
+      message: translate(locale, 'engineer.issue.truckOnly'),
     });
   }
 
@@ -219,7 +268,7 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'NOT_KEI',
       severity: 'error',
-      message: 'Evento riservato a Kei Car.',
+      message: translate(locale, 'engineer.issue.keiOnly'),
     });
   }
 
@@ -229,7 +278,10 @@ export function analyzeCarForEvent(params: {
       issues.push({
         code: 'WRONG_SURFACE_TIRE',
         severity: 'error',
-        message: `Servono gomme ${requiredTire} su entrambi gli assi per questo tracciato ${event.surface}.`,
+        message: translate(locale, 'engineer.issue.wrongSurfaceTire', {
+          tire: requiredTire,
+          surface: event.surface,
+        }),
       });
     }
   }
@@ -239,7 +291,7 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'SPEC2_GSXR4_FIX',
       severity: 'info',
-      message: 'GT4 Spec II v1.10 ha corretto il bug: la Suzuki GSX-R/4 non è più ammessa negli eventi solo Race Car.',
+      message: translate(locale, 'engineer.issue.gsxr4Fix'),
     });
   }
 
@@ -248,7 +300,7 @@ export function analyzeCarForEvent(params: {
     issues.push({
       code: 'DATA_PARTIAL',
       severity: 'warning',
-      message: 'Alcuni dati di catalogo/roster non sono ancora estratti da GTSpecDB: verifica sempre i punti A-Spec mostrati dal gioco prima della partenza.',
+      message: translate(locale, 'engineer.issue.dataPartial'),
     });
   }
 
@@ -268,6 +320,7 @@ export function analyzeCarForEvent(params: {
       : null;
 
   let estimatedASpecPoints: number | null = null;
+  let estimatedASpecRange: { min: number; max: number } | null = null;
   let canReachTargetASpec: boolean | null = null;
   let confidence: 'high' | 'medium' | 'low' = 'low';
 
@@ -283,49 +336,66 @@ export function analyzeCarForEvent(params: {
     });
 
     canReachTargetASpec = estimatedASpecPoints >= targetASpec;
+    // 'high' solo con catalogo ed evento entrambi verified: con il dataset
+    // attuale nessun evento è verified, quindi 'high' non si raggiunge mai
+    // (corretto dichiararlo, invece di spacciare la stima per certa).
     confidence =
       catalogCar.verificationStatus === 'verified' && event.verificationStatus === 'verified'
         ? 'high'
-        : 'medium';
+        : catalogCar.verificationStatus === 'unverified' || event.verificationStatus === 'unverified'
+          ? 'low'
+          : 'medium';
+    const halfWidth = confidence === 'high' ? 10 : confidence === 'medium' ? 20 : 30;
+    estimatedASpecRange = {
+      min: Math.max(1, estimatedASpecPoints - halfWidth),
+      max: Math.min(200, estimatedASpecPoints + halfWidth),
+    };
   } else {
     issues.push({
       code: 'MISSING_SPECS_FOR_ASPEC',
       severity: 'warning',
-      message: 'CV o peso mancanti (non inventati): inseriscili nelle specifiche del garage per abilitare la stima A-Spec.',
+      message: translate(locale, 'engineer.issue.missingSpecs'),
     });
   }
 
   // 5. Raccomandazioni pratiche da Race Engineer
   if (estimatedASpecPoints !== null && estimatedASpecPoints < targetASpec) {
     recommendations.push(
-      `Stima attuale (${estimatedASpecPoints} pt) sotto l'obiettivo ${targetASpec} pt: monta gomme anteriori più dure (es. N2/N3 o S1) perché GT4 pesa soprattutto l'asse anteriore nel calcolo A-Spec.`,
+      translate(locale, 'engineer.rec.belowTarget', {
+        points: estimatedASpecPoints,
+        target: targetASpec,
+      }),
     );
     if (garageCar.downforceLevel > 0) {
-      recommendations.push('Riduci il carico aerodinamico (ala) per aumentare i punti A-Spec disponibili.');
+      recommendations.push(translate(locale, 'engineer.rec.reduceDownforce'));
     }
     if (garageCar.upgrades.engineStage > 0 || garageCar.upgrades.turboOrSupercharger) {
-      recommendations.push('Rimuovi temporaneamente elaborazioni motore/turbo per alzare il rapporto peso/potenza e raggiungere i 100 punti.');
+      recommendations.push(translate(locale, 'engineer.rec.removeTuning'));
     }
     if (!garageCar.upgrades.nitrous) {
-      recommendations.push('Usa il Nitro (N2O) se serve un margine in pista: in GT4 il nitro non abbassa i punti A-Spec.');
+      recommendations.push(translate(locale, 'engineer.rec.useNitrous'));
     }
   } else if (estimatedASpecPoints !== null && estimatedASpecPoints >= targetASpec) {
     recommendations.push(
-      `Configurazione stimata compatibile con >= ${targetASpec} punti A-Spec (${estimatedASpecPoints} pt stimati). Sospensioni, cambio personalizzato e N2O restano liberi senza penalità A-Spec.`,
+      translate(locale, 'engineer.rec.onTarget', {
+        target: targetASpec,
+        points: estimatedASpecPoints,
+      }),
     );
   }
 
-  if (effectiveDrivetrain === 'FF' && garageCar.upgrades.awdSwapSpecII) {
-    recommendations.push('AWD Swap (novità Spec II v1.10) attivo: ottima trazione ma controlla la compatibilità con eventuali gare solo FF.');
+  if (catalogCar.drivetrain === 'FF' && garageCar.upgrades.awdSwapSpecII) {
+    recommendations.push(translate(locale, 'engineer.rec.awdSwap'));
   }
 
   if (eligible && event.category === 'Endurance') {
-    recommendations.push('Evento Endurance: verifica consumo gomme/carburante e strategia pit stop prima di rischiare un’auto viva.');
+    recommendations.push(translate(locale, 'engineer.rec.endurance'));
   }
 
   return {
     eligible,
     estimatedASpecPoints,
+    estimatedASpecRange,
     canReachTargetASpec,
     confidence,
     powerToWeightRatio: playerPwr,
@@ -355,6 +425,7 @@ export function recommendEventsForGarage(params: {
   completedEventIds: Set<string>;
   targetASpecPoints?: number;
   filterCarId?: string;
+  locale?: Locale;
 }): EventRecommendation[] {
   const target = params.targetASpecPoints ?? 100;
   const aliveCars = params.garage.filter((c) => {
@@ -379,6 +450,7 @@ export function recommendEventsForGarage(params: {
         catalogCar,
         event,
         targetASpecPoints: target,
+        locale: params.locale,
       });
 
       if (!analysis.eligible) continue;

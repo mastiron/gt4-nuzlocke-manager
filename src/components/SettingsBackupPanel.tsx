@@ -1,7 +1,13 @@
 import { useRef, useState } from 'react';
-import { Settings, Download, Upload, RotateCcw, Database, TriangleAlert } from 'lucide-react';
+import { Settings, Download, Upload, RotateCcw, Database, TriangleAlert, Languages } from 'lucide-react';
 import { DATASET_META } from '../data/meta';
 import { parseAndValidateBackup, summarizeBackup } from '../db/backup';
+import { intlLocale, useI18n, type LanguagePreference } from '../i18n';
+import {
+  DATASET_DISCLAIMER,
+  DATASET_SOURCE_NAMES_EN,
+  DATASET_SOURCE_NOTES_EN,
+} from '../i18n/dataNotes';
 import type { BackupPayload, NuzlockeRules } from '../domain/types';
 
 interface SettingsBackupPanelProps {
@@ -19,6 +25,9 @@ interface SettingsBackupPanelProps {
 
 type Status = { type: 'success' | 'error'; text: string } | null;
 
+const clamp = (value: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, value));
+
 export function SettingsBackupPanel({
   rules,
   customCatalogCount,
@@ -28,6 +37,7 @@ export function SettingsBackupPanel({
   onImportBackup,
   onResetRun,
 }: SettingsBackupPanelProps) {
+  const { locale, preference, setPreference, t } = useI18n();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
@@ -42,8 +52,8 @@ export function SettingsBackupPanel({
       const res = await onExportBackup();
       setStatus(
         res.ok
-          ? { type: 'success', text: res.message ?? 'Backup esportato.' }
-          : { type: 'error', text: res.error ?? 'Export non riuscito.' },
+          ? { type: 'success', text: res.message ?? t('settings.exported') }
+          : { type: 'error', text: res.error ?? t('settings.exportFailed') },
       );
     } finally {
       setBusy(false);
@@ -52,10 +62,10 @@ export function SettingsBackupPanel({
 
   async function handleFileSelected(file: File) {
     const text = await file.text();
-    const parsed = parseAndValidateBackup(text);
+    const parsed = parseAndValidateBackup(text, locale);
     if (!parsed.ok) {
       setPendingImport(null);
-      setStatus({ type: 'error', text: `Backup non importato: ${parsed.error}` });
+      setStatus({ type: 'error', text: t('settings.importRejected', { error: parsed.error }) });
       return;
     }
     // Niente import immediato: prima il riepilogo e la conferma.
@@ -73,10 +83,10 @@ export function SettingsBackupPanel({
         setPendingImport(null);
         setStatus({
           type: 'success',
-          text: 'Backup importato. Il backup di sicurezza dello stato precedente è stato esportato prima della sostituzione.',
+          text: t('settings.importDone'),
         });
       } else {
-        setStatus({ type: 'error', text: res.error ?? 'Errore durante l’importazione.' });
+        setStatus({ type: 'error', text: res.error ?? t('settings.importError') });
       }
     } finally {
       setBusy(false);
@@ -92,11 +102,11 @@ export function SettingsBackupPanel({
         setStatus({
           type: 'success',
           text: resetCustomCatalog
-            ? 'Run azzerata, incluse le auto custom del catalogo.'
-            : 'Run azzerata. Le auto custom del catalogo sono state mantenute.',
+            ? t('settings.resetDoneWithCatalog')
+            : t('settings.resetDoneKeepCatalog'),
         });
       } else {
-        setStatus({ type: 'error', text: res.error ?? 'Reset non riuscito.' });
+        setStatus({ type: 'error', text: res.error ?? t('settings.resetFailed') });
       }
     } finally {
       setBusy(false);
@@ -110,32 +120,63 @@ export function SettingsBackupPanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Settings size={18} color="#f6c75e" /> Regole Nuzlocke Attive
+            <Languages size={18} color="#f6c75e" /> {t('settings.languageTitle')}
           </h2>
         </div>
 
         <div className="form-row">
           <div className="field">
-            <label>Massimo auto vive in garage</label>
+            <label>{t('settings.languageLabel')}</label>
+            <select
+              value={preference}
+              onChange={(e) => setPreference(e.target.value as LanguagePreference)}
+            >
+              <option value="auto">{t('settings.languageAuto')}</option>
+              <option value="en">{t('settings.languageEn')}</option>
+              <option value="it">{t('settings.languageIt')}</option>
+            </select>
+          </div>
+        </div>
+        <p className="muted" style={{ marginBottom: 0 }}>
+          {t('settings.languageHelp')}
+        </p>
+      </section>
+
+      <section className="panel">
+        <div className="panel-header">
+          <h2 className="panel-title">
+            <Settings size={18} color="#f6c75e" /> {t('settings.rulesTitle')}
+          </h2>
+        </div>
+
+        <div className="form-row">
+          <div className="field">
+            <label>{t('settings.maxAliveCars')}</label>
             <input
               type="number"
               min={1}
               max={20}
               value={rules.maxAliveCars}
               onChange={(e) =>
-                onUpdateRules({ ...rules, maxAliveCars: Math.max(1, Number(e.target.value) || 6) })
+                onUpdateRules({
+                  ...rules,
+                  maxAliveCars: clamp(Number(e.target.value) || 6, 1, 20),
+                })
               }
             />
           </div>
           <div className="field">
-            <label>Soglia obiettivo punti A-Spec</label>
+            <label>{t('settings.aspecTarget')}</label>
             <input
               type="number"
               min={1}
               max={200}
               value={rules.minASpecPoints}
               onChange={(e) =>
-                onUpdateRules({ ...rules, minASpecPoints: Math.max(1, Number(e.target.value) || 100) })
+                onUpdateRules({
+                  ...rules,
+                  minASpecPoints: clamp(Number(e.target.value) || 100, 1, 200),
+                })
               }
             />
           </div>
@@ -148,7 +189,7 @@ export function SettingsBackupPanel({
               checked={rules.eliminateOnLoss}
               onChange={(e) => onUpdateRules({ ...rules, eliminateOnLoss: e.target.checked })}
             />
-            Elimina l&apos;auto in caso di sconfitta o DNF
+            {t('settings.eliminateOnLoss')}
           </label>
           <label className="checkbox-inline">
             <input
@@ -158,7 +199,7 @@ export function SettingsBackupPanel({
                 onUpdateRules({ ...rules, eliminateOnBelowMinASpec: e.target.checked })
               }
             />
-            Elimina l&apos;auto se vince sotto la soglia A-Spec
+            {t('settings.eliminateBelowTarget')}
           </label>
           <label className="checkbox-inline">
             <input
@@ -166,7 +207,7 @@ export function SettingsBackupPanel({
               checked={rules.allowFreeDealership}
               onChange={(e) => onUpdateRules({ ...rules, allowFreeDealership: e.target.checked })}
             />
-            Consenti acquisti liberi da concessionario / usate
+            {t('settings.allowDealership')}
           </label>
           <label className="checkbox-inline">
             <input
@@ -174,7 +215,7 @@ export function SettingsBackupPanel({
               checked={rules.onePrizePerEvent}
               onChange={(e) => onUpdateRules({ ...rules, onePrizePerEvent: e.target.checked })}
             />
-            Un solo premio Randomizer per evento
+            {t('settings.onePrize')}
           </label>
         </div>
       </section>
@@ -182,25 +223,25 @@ export function SettingsBackupPanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Download size={18} color="#f6c75e" /> Backup &amp; Ripristino (JSON versionato)
+            <Download size={18} color="#f6c75e" /> {t('settings.backupTitle')}
           </h2>
         </div>
 
         {status && <div className={`alert ${status.type}`}>{status.text}</div>}
 
         <p className="muted" style={{ marginTop: 0 }}>
-          Archiviazione locale persistente:{' '}
+          {t('settings.storageLabel')}{' '}
           {storagePersisted === null
-            ? 'non verificata su questo browser'
+            ? t('settings.storageUnknown')
             : storagePersisted
-              ? 'attiva (il browser non dovrebbe sfrattare i dati)'
-              : 'non concessa dal browser: esporta backup JSON regolarmente'}
+              ? t('settings.storageActive')
+              : t('settings.storageDenied')}
           .
         </p>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button type="button" className="btn primary" disabled={busy} onClick={handleExport}>
-            <Download size={16} /> Esporta Backup JSON
+            <Download size={16} /> {t('settings.exportButton')}
           </button>
           <button
             type="button"
@@ -208,7 +249,7 @@ export function SettingsBackupPanel({
             disabled={busy}
             onClick={() => fileRef.current?.click()}
           >
-            <Upload size={16} /> Importa Backup JSON
+            <Upload size={16} /> {t('settings.importButton')}
           </button>
           <button
             type="button"
@@ -221,7 +262,7 @@ export function SettingsBackupPanel({
               setConfirmingReset(true);
             }}
           >
-            <RotateCcw size={16} /> Reset Run
+            <RotateCcw size={16} /> {t('settings.resetButton')}
           </button>
           <input
             ref={fileRef}
@@ -238,27 +279,37 @@ export function SettingsBackupPanel({
         </div>
 
         {pendingImport && pendingSummary && (
-          <div className="alert error" role="alertdialog" aria-label="Conferma importazione backup" style={{ marginTop: 14 }}>
+          <div
+            className="alert error"
+            role="alertdialog"
+            aria-label={t('settings.importConfirmLabel')}
+            style={{ marginTop: 14 }}
+          >
             <p style={{ marginTop: 0 }}>
-              <TriangleAlert size={16} /> <strong>Confermi l’importazione?</strong> I dati attuali
-              (garage, patenti, eventi, registro, regole) verranno <strong>sostituiti</strong> da
-              quelli del file. Prima della sostituzione verrà esportato automaticamente un backup
-              di sicurezza dello stato attuale: se l’export non riesce, l’import viene annullato.
+              <TriangleAlert size={16} /> <strong>{t('settings.importConfirmTitle')}</strong>{' '}
+              {t('settings.importConfirmBody')}
             </p>
             <ul style={{ margin: '0 0 12px', paddingLeft: 18 }}>
               <li>
-                Esportato il: {new Date(pendingSummary.exportedAt).toLocaleString('it-IT')} ·
-                schema v{pendingSummary.schemaVersion} · dataset {pendingSummary.datasetVersion}
+                {t('settings.importExportedAt', {
+                  date: new Date(pendingSummary.exportedAt).toLocaleString(intlLocale(locale)),
+                  schema: pendingSummary.schemaVersion,
+                  dataset: pendingSummary.datasetVersion,
+                })}
               </li>
-              <li>Auto in garage: {pendingSummary.counts.garageCars}</li>
-              <li>Auto custom nel catalogo: {pendingSummary.counts.customCatalogCars}</li>
-              <li>Patenti starter: {pendingSummary.counts.starterLicenses}</li>
-              <li>Progressi eventi: {pendingSummary.counts.eventProgress}</li>
-              <li>Gare registrate: {pendingSummary.counts.raceLogs}</li>
+              <li>{t('settings.countGarageCars', { count: pendingSummary.counts.garageCars })}</li>
+              <li>
+                {t('settings.countCustomCars', { count: pendingSummary.counts.customCatalogCars })}
+              </li>
+              <li>{t('settings.countLicenses', { count: pendingSummary.counts.starterLicenses })}</li>
+              <li>
+                {t('settings.countEventProgress', { count: pendingSummary.counts.eventProgress })}
+              </li>
+              <li>{t('settings.countRaceLogs', { count: pendingSummary.counts.raceLogs })}</li>
             </ul>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button type="button" className="btn danger" disabled={busy} onClick={confirmImport}>
-                Sì, importa e sovrascrivi
+                {t('settings.importConfirmButton')}
               </button>
               <button
                 type="button"
@@ -266,19 +317,22 @@ export function SettingsBackupPanel({
                 disabled={busy}
                 onClick={() => setPendingImport(null)}
               >
-                Annulla
+                {t('common.cancel')}
               </button>
             </div>
           </div>
         )}
 
         {confirmingReset && (
-          <div className="alert error" role="alertdialog" aria-label="Conferma reset run" style={{ marginTop: 14 }}>
+          <div
+            className="alert error"
+            role="alertdialog"
+            aria-label={t('settings.resetConfirmLabel')}
+            style={{ marginTop: 14 }}
+          >
             <p style={{ marginTop: 0 }}>
-              <TriangleAlert size={16} /> <strong>Confermi il reset della run?</strong> Garage,
-              patenti, progressi eventi e registro gare verranno azzerati e le regole torneranno
-              ai valori predefiniti. L’operazione non è annullabile: se non l’hai già fatto,
-              esporta prima un backup.
+              <TriangleAlert size={16} /> <strong>{t('settings.resetConfirmTitle')}</strong>{' '}
+              {t('settings.resetConfirmBody')}
             </p>
             <label className="checkbox-inline" style={{ display: 'block', marginBottom: 12 }}>
               <input
@@ -286,14 +340,14 @@ export function SettingsBackupPanel({
                 checked={resetCustomCatalog}
                 onChange={(e) => setResetCustomCatalog(e.target.checked)}
               />{' '}
-              Elimina anche le auto custom del catalogo ({customCatalogCount} presenti)
+              {t('settings.resetCustomCatalog', { count: customCatalogCount })}
             </label>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button type="button" className="btn" disabled={busy} onClick={handleExport}>
-                <Download size={16} /> Esporta backup prima
+                <Download size={16} /> {t('settings.exportFirst')}
               </button>
               <button type="button" className="btn danger" disabled={busy} onClick={confirmReset}>
-                Sì, azzera la run
+                {t('settings.resetConfirmButton')}
               </button>
               <button
                 type="button"
@@ -301,7 +355,7 @@ export function SettingsBackupPanel({
                 disabled={busy}
                 onClick={() => setConfirmingReset(false)}
               >
-                Annulla
+                {t('common.cancel')}
               </button>
             </div>
           </div>
@@ -311,15 +365,18 @@ export function SettingsBackupPanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Database size={18} color="#f6c75e" /> Metadata &amp; Fonti Dataset
+            <Database size={18} color="#f6c75e" /> {t('settings.metaTitle')}
           </h2>
           <span className="tag gold">v{DATASET_META.datasetVersion}</span>
         </div>
-        <p className="muted" style={{ marginTop: 0 }}>{DATASET_META.disclaimer}</p>
+        <p className="muted" style={{ marginTop: 0 }}>{DATASET_DISCLAIMER[locale]}</p>
         <ul style={{ margin: 0, paddingLeft: 18, color: '#cbd5e1', fontSize: '0.84rem' }}>
           {DATASET_META.sources.map((s) => (
             <li key={s.url} style={{ marginBottom: 6 }}>
-              <strong>{s.name}</strong> — {s.note}
+              <strong>
+                {locale === 'en' ? (DATASET_SOURCE_NAMES_EN[s.url] ?? s.name) : s.name}
+              </strong>{' '}
+              — {locale === 'en' ? (DATASET_SOURCE_NOTES_EN[s.url] ?? s.note) : s.note}
             </li>
           ))}
         </ul>

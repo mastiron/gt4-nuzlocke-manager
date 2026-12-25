@@ -10,11 +10,12 @@ Applicazione **offline-first Progressive Web App (PWA)** installabile su **Andro
 
 ## 2. Stack Tecnologico
 - **Frontend**: React 19 + TypeScript 5 + Vite 6
-- **Routing / State**: Stato reattivo client-side con Context + `useReducer` sincronizzato con database persistente
+- **Routing / State**: Stato reattivo client-side con `useState`/`useMemo` in `App.tsx`, sincronizzato con database persistente; tab di navigazione interne (nessun router)
+- **Internazionalizzazione**: dizionari EN/IT tipizzati in `src/i18n/` senza dipendenze; rilevamento lingua dispositivo (`navigator.languages`, valido anche nella WebView Capacitor), fallback inglese, override manuale persistito in `localStorage`; messaggi di dominio/backup localizzati via parametro `locale`
 - **Database Persistente**: **IndexedDB** tramite **Dexie.js** (con schema versionato `db.version(n)` e migrazioni automatiche)
 - **Offline & Installabilità**: `vite-plugin-pwa` (Service Worker, Web App Manifest, cache asset statici e DB iniziale)
 - **Stile UI**: CSS modulare / custom design system ispirato a **Gran Turismo 4 GT Mode** (palette grigio-blu metallico, oro/ambra GT, badge patenti B/A/IB/IA/S, header compatto, layout responsive mobile-first)
-- **Testing**: **Vitest** + Testing Library (unit test su regole Nuzlocke, vincoli garage, starter patenti, Race Engineer, backup/restore e integrità dataset)
+- **Testing**: **Vitest** (unit test su regole Nuzlocke, vincoli garage, starter patenti, Race Engineer, backup/restore, integrità dataset e i18n)
 - **Icone**: `lucide-react`
 
 ## 3. Struttura del Progetto
@@ -31,8 +32,12 @@ gt4-nuzlocke-manager/
 │   │   ├── events.ts               # Eventi, campionati, endurance, missioni per il 100%
 │   │   ├── licenses.ts             # Patenti B, A, IB, IA, S + 4 starter bronzo
 │   │   └── meta.ts                 # Versione dataset e fonti citate
+│   ├── i18n/
+│   │   ├── messages.ts             # Dizionari EN/IT tipizzati + detectLocale
+│   │   ├── index.tsx               # LanguageProvider / useI18n
+│   │   └── dataNotes.ts            # Traduzioni note dataset (eventi, patenti, fonti)
 │   ├── db/
-│   │   ├── schema.ts               # Schema Dexie versionato (v1)
+│   │   ├── schema.ts               # Schema Dexie versionato (v2)
 │   │   └── backup.ts               # Esportazione/Importazione JSON versionata con validazione
 │   ├── domain/
 │   │   ├── types.ts                # Tipi TypeScript core
@@ -57,11 +62,12 @@ gt4-nuzlocke-manager/
     └── datasetIntegrity.test.ts
 ```
 
-## 4. Schema Database Persistente (Dexie v1)
+## 4. Schema Database Persistente (Dexie v2)
 - `meta`: chiave-valore (`schemaVersion`, `datasetVersion`, `activeSaveId`, `createdAt`, `updatedAt`).
 - `rules`: configurazione attiva delle regole Nuzlocke (`maxAliveCars: 6`, `requireStarterLicenses: ['B','A','IB','IA']`, `eliminateOnLoss: true`, `minASpecPoints: 100`, `allowFreeDealership: false`, `onePrizePerEvent: true`).
-- `garageCars`: auto possedute dal giocatore (`id`, `catalogCarId`, `nickname`, `source`, `sourceEventOrLicenseId`, `status: 'alive' | 'dead' | 'retired'`, `acquiredAt`, `eliminatedAt`, `eliminationReason`, `upgrades`, `currentHp`, `currentWeightKg`, `frontTire`, `rearTire`, `downforce`, `notes`).
-- `starterLicenses`: stato delle 4 patenti starter (`licenseId: 'B' | 'A' | 'IB' | 'IA'`, `tier: 'bronze' | 'silver' | 'gold'`, `prizeCarId`, `assignedGarageCarId`, `completedAt`).
+- `garageCars`: auto possedute dal giocatore (`id`, `catalogCarId`, `nickname`, `source`, `sourceDetail`, `status: 'alive' | 'dead' | 'retired'`, `acquiredAt`, `eliminatedAt`, `eliminationReason`, `upgrades`, `currentHp`, `currentWeightKg`, `frontTire`, `rearTire`, `downforceLevel`, `notes`).
+- `customCatalogCars` (v2): auto aggiunte dall'utente al catalogo locale (`verificationStatus: 'unverified'`).
+- `starterLicenses`: stato delle 4 patenti starter (`licenseId: 'B' | 'A' | 'IB' | 'IA'`, `medal: 'none' | 'bronze' | 'silver' | 'gold'`, `assignedGarageCarId`, `completedAt`).
 - `eventProgress`: stato di completamento per ogni evento/campionato (`eventId`, `completed`, `bestPosition`, `bestASpecPoints`, `attempts`, `prizeClaimedCarId`, `completedAt`).
 - `raceLogs`: registro cronologico delle gare (`id`, `timestamp`, `eventId`, `championshipName`, `garageCarId`, `position`, `aspecPoints`, `isChampionship`, `outcome: 'win' | 'loss' | 'dnf'`, `causedElimination`, `notes`).
 
@@ -84,3 +90,7 @@ gt4-nuzlocke-manager/
 3. Logica dominio (`nuzlockeRules`, `raceEngineer`, `stats`, `backup`).
 4. Componenti UI in stile GT4 GT Mode con slot pronto per `gt4-mode-map.png`.
 5. Test automatici completi (`vitest run`) + build di produzione (`vite build`) verificati end-to-end.
+
+## 8. Modello di stima punti A-Spec (Race Engineer)
+
+GT4 non ha un rating "PP": i punti di difficoltà sono i punti A-Spec (1–200 a gara, ~60 con auto pari agli avversari, ~100 se leggermente svantaggiata). La formula del gioco non è pubblica; `estimateASpecScore` in `src/domain/raceEngineer.ts` è un modello empirico calibrato su osservazioni della community (GTPlanet): potenza e peso come fattori separati (il peso non entra solo tramite il rapporto peso/potenza), gomme anteriori come fattore dominante tra gli pneumatici, somma del downforce ala penalizzante; nitro, sospensioni e cambio non influenzano i punti. La coppia motore non è modellata (dato assente nel dataset) e lo schieramento avversario è una media tipica non verificata: per questo l'analisi espone sempre intervallo probabile e livello di confidenza, e la UI dichiara la natura stimata. I valori CV/peso mancanti restano `null` e disabilitano la stima invece di essere inventati.

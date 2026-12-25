@@ -11,6 +11,7 @@ import type {
   StarterLicenseId,
   StarterLicenseProgress,
 } from './types';
+import { translate, type Locale } from '../i18n/messages';
 
 export const DEFAULT_NUZLOCKE_RULES: NuzlockeRules = {
   maxAliveCars: 6,
@@ -50,12 +51,13 @@ export function countAliveCars(garage: GarageCar[]): number {
 export function canAddAliveCar(
   garage: GarageCar[],
   rules: NuzlockeRules,
+  locale: Locale = 'en',
 ): { allowed: boolean; reason?: string } {
   const alive = countAliveCars(garage);
   if (alive >= rules.maxAliveCars) {
     return {
       allowed: false,
-      reason: `Limite garage raggiunto: massimo ${rules.maxAliveCars} auto vive. Elimina o ritira una vettura prima di aggiungerne un'altra.`,
+      reason: translate(locale, 'domain.garageLimit', { max: rules.maxAliveCars }),
     };
   }
   return { allowed: true };
@@ -64,11 +66,12 @@ export function canAddAliveCar(
 export function canAcquireFromSource(
   source: CarAcquisitionSource,
   rules: NuzlockeRules,
+  locale: Locale = 'en',
 ): { allowed: boolean; reason?: string } {
   if ((source === 'dealership' || source === 'used') && !rules.allowFreeDealership) {
     return {
       allowed: false,
-      reason: 'Acquisti liberi dal concessionario disattivati nelle regole Nuzlocke attive (solo patenti starter e auto premio).',
+      reason: translate(locale, 'domain.dealershipDisabled'),
     };
   }
   return { allowed: true };
@@ -118,13 +121,14 @@ export function canClaimEventPrize(
   eventId: string,
   progressList: EventProgress[],
   rules: NuzlockeRules,
+  locale: Locale = 'en',
 ): { allowed: boolean; reason?: string } {
   if (!rules.onePrizePerEvent) return { allowed: true };
   const progress = progressList.find((p) => p.eventId === eventId);
   if (progress?.prizeClaimedCarId) {
     return {
       allowed: false,
-      reason: 'Premio Randomizer già riscattato per questo evento.',
+      reason: translate(locale, 'domain.prizeAlreadyClaimed'),
     };
   }
   return { allowed: true };
@@ -135,14 +139,16 @@ export function evaluateRaceOutcome(params: {
   aspecPoints: number;
   dnf?: boolean;
   rules: NuzlockeRules;
+  locale?: Locale;
 }): { outcome: RaceOutcome; shouldEliminate: boolean; eliminationReason?: string } {
   const { position, aspecPoints, dnf, rules } = params;
+  const locale = params.locale ?? 'en';
 
   if (dnf) {
     return {
       outcome: 'dnf',
       shouldEliminate: rules.eliminateOnLoss,
-      eliminationReason: rules.eliminateOnLoss ? 'DNF / Ritiro in gara' : undefined,
+      eliminationReason: rules.eliminateOnLoss ? translate(locale, 'domain.elimDnf') : undefined,
     };
   }
 
@@ -150,7 +156,9 @@ export function evaluateRaceOutcome(params: {
     return {
       outcome: 'loss',
       shouldEliminate: rules.eliminateOnLoss,
-      eliminationReason: rules.eliminateOnLoss ? `Sconfitta (posizione ${position}°)` : undefined,
+      eliminationReason: rules.eliminateOnLoss
+        ? translate(locale, 'domain.elimLoss', { position })
+        : undefined,
     };
   }
 
@@ -158,7 +166,10 @@ export function evaluateRaceOutcome(params: {
     return {
       outcome: 'win',
       shouldEliminate: true,
-      eliminationReason: `Vittoria sotto soglia A-Spec (${aspecPoints} < ${rules.minASpecPoints})`,
+      eliminationReason: translate(locale, 'domain.elimBelowTarget', {
+        points: aspecPoints,
+        target: rules.minASpecPoints,
+      }),
     };
   }
 
@@ -183,6 +194,7 @@ export function applyRaceResult(params: {
   notes?: string;
   rules: NuzlockeRules;
   nowIso?: string;
+  locale?: Locale;
 }): {
   garage: GarageCar[];
   eventProgress: EventProgress[];
@@ -191,12 +203,13 @@ export function applyRaceResult(params: {
   eliminatedCar: boolean;
 } {
   const now = params.nowIso ?? new Date().toISOString();
+  const locale = params.locale ?? 'en';
   const targetCar = params.garage.find((c) => c.id === params.garageCarId);
   if (!targetCar) {
-    throw new Error('Auto selezionata non trovata nel garage.');
+    throw new Error(translate(locale, 'domain.carNotFoundGarage'));
   }
   if (targetCar.status !== 'alive') {
-    throw new Error('Impossibile registrare una gara con un’auto già eliminata o ritirata.');
+    throw new Error(translate(locale, 'domain.carNotAliveRecord'));
   }
 
   const evaluation = evaluateRaceOutcome({
@@ -204,6 +217,7 @@ export function applyRaceResult(params: {
     aspecPoints: params.aspecPoints,
     dnf: params.dnf,
     rules: params.rules,
+    locale,
   });
 
   const nextGarage = params.garage.map((car) => {
@@ -213,7 +227,7 @@ export function applyRaceResult(params: {
       ...car,
       status: 'dead' as const,
       eliminatedAt: now,
-      eliminationReason: `${params.event.name}: ${evaluation.eliminationReason ?? 'Eliminata'}`,
+            eliminationReason: `${params.event.name}: ${evaluation.eliminationReason ?? translate(locale, 'domain.eliminatedFallback')}`,
     };
   });
 

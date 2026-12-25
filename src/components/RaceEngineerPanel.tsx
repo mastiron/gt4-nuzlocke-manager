@@ -5,13 +5,34 @@ import {
   getTireLabel,
   recommendEventsForGarage,
 } from '../domain/raceEngineer';
+import { useI18n, type MessageKey } from '../i18n';
 import type {
   CatalogCar,
   EventProgress,
   GameEvent,
   GarageCar,
+  GarageCarStatus,
   NuzlockeRules,
+  VerificationStatus,
 } from '../domain/types';
+
+const CONFIDENCE_KEYS: Record<'high' | 'medium' | 'low', MessageKey> = {
+  high: 'common.confidenceHigh',
+  medium: 'common.confidenceMedium',
+  low: 'common.confidenceLow',
+};
+
+const VERIFICATION_KEYS: Record<VerificationStatus, MessageKey> = {
+  verified: 'common.verified',
+  partial: 'common.partial',
+  unverified: 'common.unverified',
+};
+
+const STATUS_KEYS: Record<GarageCarStatus, MessageKey> = {
+  alive: 'common.alive',
+  dead: 'common.eliminated',
+  retired: 'common.retired',
+};
 
 interface RaceEngineerPanelProps {
   garage: GarageCar[];
@@ -36,6 +57,7 @@ export function RaceEngineerPanel({
   onSelectCar,
   onSelectEvent,
 }: RaceEngineerPanelProps) {
+  const { locale, t } = useI18n();
   const [advisorCarFilter, setAdvisorCarFilter] = useState<string>('ALL');
   const aliveCars = garage.filter((c) => c.status === 'alive');
   const activeCar = garage.find((c) => c.id === selectedCarId) ?? aliveCars[0];
@@ -58,8 +80,9 @@ export function RaceEngineerPanel({
         completedEventIds,
         targetASpecPoints: rules.minASpecPoints,
         filterCarId: advisorCarFilter === 'ALL' ? undefined : advisorCarFilter,
+        locale,
       }),
-    [garage, catalog, events, completedEventIds, rules.minASpecPoints, advisorCarFilter],
+    [garage, catalog, events, completedEventIds, rules.minASpecPoints, advisorCarFilter, locale],
   );
 
   const idealRecs = recommendations.filter((r) => r.bucket === 'ideal_100').slice(0, 12);
@@ -73,33 +96,51 @@ export function RaceEngineerPanel({
       catalogCar: activeCatalogCar,
       event: activeEvent,
       targetASpecPoints: rules.minASpecPoints,
+      locale,
     });
-  }, [activeCar, activeCatalogCar, activeEvent, rules.minASpecPoints]);
+  }, [activeCar, activeCatalogCar, activeEvent, rules.minASpecPoints, locale]);
+
+  /** Pill advisor: stima ~X pt, con intervallo probabile se disponibile. */
+  const estimatePill = (rec: (typeof recommendations)[number]) => {
+    const range = rec.analysis.estimatedASpecRange;
+    return (
+      <>
+        ~{rec.analysis.estimatedASpecPoints} pt
+        {range && (
+          <>
+            {' · '}
+            {t('engineer.estimateRange', { min: range.min, max: range.max })}
+          </>
+        )}
+      </>
+    );
+  };
 
   return (
     <div>
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Compass size={18} color="#f6c75e" /> Consigliere Gare (dove fare &gt;= {rules.minASpecPoints} pt A-Spec)
+            <Compass size={18} color="#f6c75e" />{' '}
+            {t('engineer.advisorTitle', { target: rules.minASpecPoints })}
           </h2>
-          <span className="pill gold">{idealRecs.length} consigliate</span>
+          <span className="pill gold">{t('engineer.recommended', { count: idealRecs.length })}</span>
         </div>
 
         {aliveCars.length === 0 ? (
           <div className="alert warning">
-            Aggiungi almeno un&apos;auto viva nel garage per ricevere consigli sulle gare da affrontare.
+            {t('engineer.addAliveCar')}
           </div>
         ) : (
           <>
             <div className="form-row">
               <div className="field">
-                <label>Filtra per auto viva</label>
+                <label>{t('engineer.filterCar')}</label>
                 <select
                   value={advisorCarFilter}
                   onChange={(e) => setAdvisorCarFilter(e.target.value)}
                 >
-                  <option value="ALL">Tutte le auto vive ({aliveCars.length})</option>
+                  <option value="ALL">{t('engineer.allAliveCars', { count: aliveCars.length })}</option>
                   {aliveCars.map((c) => {
                     const cat = catalog.find((x) => x.id === c.catalogCarId);
                     return (
@@ -120,10 +161,17 @@ export function RaceEngineerPanel({
                       <div>
                         <h3 className="car-title">{rec.event.name}</h3>
                         <div className="muted">
-                          {rec.event.category} · Patente {rec.event.licenseRequired} · {rec.catalogCar.name}
+                          {t('engineer.licenseLine', {
+                            category: rec.event.category,
+                            license:
+                              rec.event.licenseRequired === 'None'
+                                ? t('common.none')
+                                : rec.event.licenseRequired,
+                            car: rec.catalogCar.name,
+                          })}
                         </div>
                       </div>
-                      <span className="pill ok">~{rec.analysis.estimatedASpecPoints} pt</span>
+                      <span className="pill ok">{estimatePill(rec)}</span>
                     </div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       <button
@@ -134,7 +182,7 @@ export function RaceEngineerPanel({
                           onSelectEvent(rec.event.id);
                         }}
                       >
-                        Apri analisi dettagliata
+                        {t('engineer.openAnalysis')}
                       </button>
                     </div>
                   </div>
@@ -142,14 +190,14 @@ export function RaceEngineerPanel({
               </div>
             ) : (
               <div className="alert warning">
-                Nessuna gara pendente raggiunge subito {rules.minASpecPoints} punti con il setup attuale (puoi provare gomme anteriori più dure o abbassare il downforce).
+                {t('engineer.noIdeal', { target: rules.minASpecPoints })}
               </div>
             )}
 
             {tunableRecs.length > 0 && (
               <div style={{ marginTop: 14 }}>
                 <div className="muted" style={{ fontWeight: 700, marginBottom: 8 }}>
-                  Vicine alla soglia (raggiungibili con gomme più dure / meno carico):
+                  {t('engineer.tunableTitle')}
                 </div>
                 <div className="grid-3">
                   {tunableRecs.map((rec) => (
@@ -157,7 +205,7 @@ export function RaceEngineerPanel({
                       <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{rec.event.name}</div>
                       <div className="muted" style={{ fontSize: '0.76rem' }}>{rec.catalogCar.name}</div>
                       <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span className="pill warn">~{rec.analysis.estimatedASpecPoints} pt</span>
+                        <span className="pill warn">{estimatePill(rec)}</span>
                         <button
                           type="button"
                           className="btn"
@@ -167,7 +215,7 @@ export function RaceEngineerPanel({
                             onSelectEvent(rec.event.id);
                           }}
                         >
-                          Vedi
+                          {t('engineer.view')}
                         </button>
                       </div>
                     </div>
@@ -178,7 +226,7 @@ export function RaceEngineerPanel({
 
             {overpoweredCount > 0 && (
               <div className="muted" style={{ marginTop: 10, fontSize: '0.78rem' }}>
-                Escluse automaticamente {overpoweredCount} combinazioni troppo facili (sotto soglia, es. auto troppo potente per la gara).
+                {t('engineer.overpoweredExcluded', { count: overpoweredCount })}
               </div>
             )}
           </>
@@ -188,20 +236,20 @@ export function RaceEngineerPanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Wrench size={18} color="#f6c75e" /> Analisi Puntuale Auto vs Evento
+            <Wrench size={18} color="#f6c75e" /> {t('engineer.analysisTitle')}
           </h2>
-          <span className="tag gold">Target: {rules.minASpecPoints} pt A-Spec</span>
+          <span className="tag gold">{t('engineer.targetTag', { target: rules.minASpecPoints })}</span>
         </div>
 
       {aliveCars.length === 0 ? (
         <div className="alert warning">
-          Non ci sono auto vive nel garage. Aggiungi prima una vettura dalle Patenti Starter o dal Garage.
+          {t('engineer.noAliveCars')}
         </div>
       ) : (
         <>
           <div className="form-row">
             <div className="field">
-              <label>Auto del Garage</label>
+              <label>{t('engineer.garageCarLabel')}</label>
               <select
                 value={activeCar?.id ?? ''}
                 onChange={(e) => onSelectCar(e.target.value)}
@@ -211,14 +259,14 @@ export function RaceEngineerPanel({
                   return (
                     <option key={c.id} value={c.id}>
                       {c.nickname ? `${c.nickname} (${cat?.name})` : cat?.name ?? c.catalogCarId}
-                      {c.status !== 'alive' ? ` [${c.status.toUpperCase()}]` : ''}
+                      {c.status !== 'alive' ? ` [${t(STATUS_KEYS[c.status])}]` : ''}
                     </option>
                   );
                 })}
               </select>
             </div>
             <div className="field">
-              <label>Evento da analizzare</label>
+              <label>{t('engineer.eventLabel')}</label>
               <select
                 value={activeEvent?.id ?? ''}
                 onChange={(e) => onSelectEvent(e.target.value)}
@@ -236,48 +284,72 @@ export function RaceEngineerPanel({
             <>
               <div className="grid-stats">
                 <div className="stat-card">
-                  <div className="stat-label">Idoneità Regolamento</div>
+                  <div className="stat-label">{t('engineer.eligibility')}</div>
                   <div className="stat-value" style={{ fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: 8 }}>
                     {analysis.eligible ? (
                       <>
-                        <ShieldCheck size={22} color="#22c55e" /> Ammessa
+                        <ShieldCheck size={22} color="#22c55e" /> {t('engineer.eligible')}
                       </>
                     ) : (
                       <>
-                        <ShieldAlert size={22} color="#ef4444" /> Non ammessa
+                        <ShieldAlert size={22} color="#ef4444" /> {t('engineer.notEligible')}
                       </>
                     )}
                   </div>
                 </div>
                 <div className="stat-card">
-                  <div className="stat-label">Stima A-Spec</div>
+                  <div className="stat-label">{t('engineer.aspecEstimate')}</div>
                   <div className="stat-value gold">
-                    {analysis.estimatedASpecPoints !== null ? `${analysis.estimatedASpecPoints} pt` : 'N/D'}
+                    {analysis.estimatedASpecPoints !== null
+                      ? `~${analysis.estimatedASpecPoints} pt`
+                      : t('common.na')}
                   </div>
-                  <div className="muted">Confidenza: {analysis.confidence}</div>
+                  {analysis.estimatedASpecRange && (
+                    <div className="muted">
+                      {t('engineer.estimateRange', {
+                        min: analysis.estimatedASpecRange.min,
+                        max: analysis.estimatedASpecRange.max,
+                      })}
+                    </div>
+                  )}
+                  <div className="muted">
+                    {t('engineer.confidence', { level: t(CONFIDENCE_KEYS[analysis.confidence]) })}
+                  </div>
                 </div>
                 <div className="stat-card">
-                  <div className="stat-label">Peso / Potenza Auto</div>
+                  <div className="stat-label">{t('engineer.carPwr')}</div>
                   <div className="stat-value" style={{ fontSize: '1.25rem' }}>
-                    {analysis.powerToWeightRatio !== null ? `${analysis.powerToWeightRatio} kg/HP` : 'N/D'}
+                    {analysis.powerToWeightRatio !== null
+                      ? `${analysis.powerToWeightRatio} kg/HP`
+                      : t('common.na')}
                   </div>
-                  <div className="muted">Gomme Ant: {getTireLabel(activeCar.frontTire)}</div>
+                  <div className="muted">
+                    {t('engineer.frontTiresLine', { tire: getTireLabel(activeCar.frontTire, locale) })}
+                  </div>
                 </div>
                 <div className="stat-card">
-                  <div className="stat-label">Peso / Potenza Avversari</div>
+                  <div className="stat-label">{t('engineer.opponentPwr')}</div>
                   <div className="stat-value" style={{ fontSize: '1.25rem' }}>
                     {analysis.opponentPowerToWeightRatio !== null
                       ? `${analysis.opponentPowerToWeightRatio} kg/HP`
-                      : 'N/D'}
+                      : t('common.na')}
                   </div>
-                  <div className="muted">Stato roster: {activeEvent.verificationStatus}</div>
+                  <div className="muted">
+                    {t('engineer.rosterStatus', {
+                      status: t(VERIFICATION_KEYS[activeEvent.verificationStatus]),
+                    })}
+                  </div>
                 </div>
               </div>
+
+              <p className="muted" style={{ marginTop: 0, fontSize: '0.8rem' }}>
+                {t('engineer.estimateDisclaimer')}
+              </p>
 
               {analysis.issues.length > 0 && (
                 <div style={{ marginBottom: 14 }}>
                   <h3 className="panel-title" style={{ fontSize: '0.95rem', marginBottom: 8 }}>
-                    <AlertTriangle size={16} color="#f59e0b" /> Esiti Verifica &amp; Avvisi
+                    <AlertTriangle size={16} color="#f59e0b" /> {t('engineer.issuesTitle')}
                   </h3>
                   {analysis.issues.map((issue) => (
                     <div
@@ -298,7 +370,7 @@ export function RaceEngineerPanel({
 
               <div>
                 <h3 className="panel-title" style={{ fontSize: '0.95rem', marginBottom: 8 }}>
-                  <Lightbulb size={16} color="#f6c75e" /> Raccomandazioni Race Engineer
+                  <Lightbulb size={16} color="#f6c75e" /> {t('engineer.recommendationsTitle')}
                 </h3>
                 {analysis.recommendations.map((rec, idx) => (
                   <div key={idx} className="alert info">

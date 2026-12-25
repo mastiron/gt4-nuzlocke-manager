@@ -11,7 +11,8 @@ export default defineConfig({
       manifest: {
         name: 'GT4 Spec II Nuzlocke Manager',
         short_name: 'GT4 Nuzlocke',
-        description: 'Gestore completo per Nuzlocke Challenge su Gran Turismo 4 Spec II v1.10 con Randomizer e Race Engineer.',
+        description: 'Offline-first manager for a Gran Turismo 4 Spec II v1.10 Nuzlocke challenge with Randomizer and Race Engineer.',
+        lang: 'en',
         theme_color: '#101826',
         background_color: '#0b101b',
         display: 'standalone',

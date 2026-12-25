@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Car, Plus, Skull, Archive, Wrench } from 'lucide-react';
 import { getTireLabel } from '../domain/raceEngineer';
+import { useI18n, type MessageKey } from '../i18n';
 import { QuickAddCatalogCar } from './QuickAddCatalogCar';
 import type {
   CarAcquisitionSource,
   CatalogCar,
   GarageCar,
+  GarageCarStatus,
   NuzlockeRules,
   TireCompound,
+  VerificationStatus,
 } from '../domain/types';
 
 const TIRE_OPTIONS: TireCompound[] = [
@@ -25,6 +28,36 @@ const TIRE_OPTIONS: TireCompound[] = [
   'Dirt',
   'Snow',
 ];
+
+const SOURCE_KEYS: Record<CarAcquisitionSource, MessageKey> = {
+  event_prize: 'garage.sourceEventPrize',
+  starter_B: 'garage.sourceStarterB',
+  starter_A: 'garage.sourceStarterA',
+  starter_IB: 'garage.sourceStarterIB',
+  starter_IA: 'garage.sourceStarterIA',
+  dealership: 'garage.sourceDealership',
+  used: 'garage.sourceUsed',
+  other: 'garage.sourceOther',
+};
+
+const VERIFICATION_KEYS: Record<VerificationStatus, MessageKey> = {
+  verified: 'common.verified',
+  partial: 'common.partial',
+  unverified: 'common.unverified',
+};
+
+const STATUS_KEYS: Record<GarageCarStatus, MessageKey> = {
+  alive: 'common.alive',
+  dead: 'common.eliminated',
+  retired: 'common.retired',
+};
+
+/** HP/peso input: vuoto, non numerico o <= 0 => null (mai valori inventati). */
+function parsePositiveOrNull(raw: string): number | null {
+  if (!raw.trim()) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
 
 interface GaragePanelProps {
   catalog: CatalogCar[];
@@ -52,6 +85,7 @@ export function GaragePanel({
   onRetireCar,
   onAddCustomCatalogCar,
 }: GaragePanelProps) {
+  const { locale, t } = useI18n();
   const [search, setSearch] = useState('');
   const [selectedCatalogId, setSelectedCatalogId] = useState(catalog[0]?.id ?? '');
   const [source, setSource] = useState<CarAcquisitionSource>('event_prize');
@@ -72,18 +106,35 @@ export function GaragePanel({
     );
   }, [catalog, search]);
 
+  // La selezione resta coerente col filtro: se l'auto scelta è filtrata fuori,
+  // select e aggiunta usano la prima auto visibile, mai una nascosta.
+  const effectiveSelectedId = filteredCatalog.some((c) => c.id === selectedCatalogId)
+    ? selectedCatalogId
+    : (filteredCatalog[0]?.id ?? '');
+
   const aliveCars = garage.filter((c) => c.status === 'alive');
   const deadOrRetired = garage.filter((c) => c.status !== 'alive');
+
+  /** Specifiche stock per le option del catalogo: HP/peso e kg/HP se noti. */
+  const catalogSpecsLabel = (c: CatalogCar): string => {
+    const parts: string[] = [];
+    if (c.baseHp !== null) parts.push(`${c.baseHp} HP`);
+    if (c.baseWeightKg !== null) parts.push(`${c.baseWeightKg} kg`);
+    if (c.baseHp !== null && c.baseWeightKg !== null && c.baseHp > 0) {
+      parts.push(`${(c.baseWeightKg / c.baseHp).toFixed(2)} kg/HP`);
+    }
+    return parts.length > 0 ? parts.join(' · ') : t('common.unknownSpecs');
+  };
 
   return (
     <div>
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Plus size={18} color="#f6c75e" /> Aggiungi Auto dal Catalogo
+            <Plus size={18} color="#f6c75e" /> {t('garage.addTitle')}
           </h2>
           <span className={`pill ${aliveCars.length >= rules.maxAliveCars ? 'bad' : 'ok'}`}>
-            Auto vive: {aliveCars.length} / {rules.maxAliveCars}
+            {t('garage.aliveCount', { alive: aliveCars.length, max: rules.maxAliveCars })}
           </span>
         </div>
 
@@ -91,23 +142,23 @@ export function GaragePanel({
 
         <div className="form-row">
           <div className="field">
-            <label>Cerca nel catalogo GT4 Spec II v1.10</label>
+            <label>{t('garage.searchLabel')}</label>
             <input
               type="text"
-              placeholder="es. Civic, M3, 4WD, EU, Eclipse..."
+              placeholder={t('garage.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <div className="field">
-            <label>Vettura (selezione da catalogo)</label>
+            <label>{t('garage.carLabel')}</label>
             <select
-              value={selectedCatalogId}
+              value={effectiveSelectedId}
               onChange={(e) => setSelectedCatalogId(e.target.value)}
             >
               {filteredCatalog.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} [{c.drivetrain} · {c.region} · {c.carClass}]
+                  {c.name} [{c.drivetrain} · {c.region} · {c.carClass}] · {catalogSpecsLabel(c)}
                   {c.isSpecIINewV110 ? ' ★ v1.10' : ''}
                 </option>
               ))}
@@ -117,32 +168,29 @@ export function GaragePanel({
 
         <div className="form-row">
           <div className="field">
-            <label>Provenienza</label>
+            <label>{t('garage.sourceLabel')}</label>
             <select value={source} onChange={(e) => setSource(e.target.value as CarAcquisitionSource)}>
-              <option value="event_prize">Premio Evento (Randomizer)</option>
-              <option value="starter_B">Patente Starter B</option>
-              <option value="starter_A">Patente Starter A</option>
-              <option value="starter_IB">Patente Starter IB</option>
-              <option value="starter_IA">Patente Starter IA</option>
-              <option value="dealership">Concessionario (Nuova)</option>
-              <option value="used">Auto Usate</option>
-              <option value="other">Altro</option>
+              {(Object.keys(SOURCE_KEYS) as CarAcquisitionSource[]).map((value) => (
+                <option key={value} value={value}>
+                  {t(SOURCE_KEYS[value])}
+                </option>
+              ))}
             </select>
           </div>
           <div className="field">
-            <label>Dettaglio fonte (opzionale)</label>
+            <label>{t('garage.sourceDetailLabel')}</label>
             <input
               type="text"
-              placeholder="es. Sunday Cup"
+              placeholder={t('garage.sourceDetailPlaceholder')}
               value={sourceDetail}
               onChange={(e) => setSourceDetail(e.target.value)}
             />
           </div>
           <div className="field">
-            <label>Soprannome (opzionale)</label>
+            <label>{t('garage.nicknameLabel')}</label>
             <input
               type="text"
-              placeholder="es. La Freccia"
+              placeholder={t('garage.nicknamePlaceholder')}
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
             />
@@ -153,9 +201,9 @@ export function GaragePanel({
           type="button"
           className="btn primary"
           onClick={() => {
-            const targetId = selectedCatalogId || filteredCatalog[0]?.id;
+            const targetId = effectiveSelectedId;
             if (!targetId) {
-              setFeedback({ type: 'error', text: 'Seleziona una vettura valida dal catalogo.' });
+              setFeedback({ type: 'error', text: t('garage.selectValidCar') });
               return;
             }
             const res = onAddCar({
@@ -167,13 +215,13 @@ export function GaragePanel({
             if (res.ok) {
               setNickname('');
               setSourceDetail('');
-              setFeedback({ type: 'success', text: 'Auto aggiunta al garage attivo.' });
+              setFeedback({ type: 'success', text: t('garage.added') });
             } else {
-              setFeedback({ type: 'error', text: res.error ?? 'Impossibile aggiungere l’auto.' });
+              setFeedback({ type: 'error', text: res.error ?? t('garage.addFailed') });
             }
           }}
         >
-          <Plus size={16} /> Aggiungi al Garage
+          <Plus size={16} /> {t('garage.addButton')}
         </button>
 
         <div style={{ marginTop: 12 }}>
@@ -184,18 +232,32 @@ export function GaragePanel({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Car size={18} color="#f6c75e" /> Garage Attivo ({aliveCars.length}/{rules.maxAliveCars})
+            <Car size={18} color="#f6c75e" />{' '}
+            {t('garage.activeTitle', { alive: aliveCars.length, max: rules.maxAliveCars })}
           </h2>
         </div>
 
         {aliveCars.length === 0 ? (
-          <p className="muted">Nessuna auto viva nel garage. Assegna le 4 patenti starter o aggiungi un&apos;auto dal catalogo qui sopra.</p>
+          <p className="muted">{t('garage.empty')}</p>
         ) : (
           <div className="grid-2">
             {aliveCars.map((car) => {
               const cat = catalog.find((c) => c.id === car.catalogCarId);
               if (!cat) return null;
               const isEditing = editingId === car.id;
+              // Specifiche effettive: valore confermato dall'utente, altrimenti
+              // stock da catalogo (segnalato come stima non verificata).
+              const hpFromCatalog = !(car.currentHp !== null && car.currentHp > 0);
+              const weightFromCatalog = !(car.currentWeightKg !== null && car.currentWeightKg > 0);
+              const effectiveHp = hpFromCatalog ? cat.baseHp : car.currentHp;
+              const effectiveWeightKg = weightFromCatalog ? cat.baseWeightKg : car.currentWeightKg;
+              const kgPerHp =
+                effectiveHp !== null && effectiveWeightKg !== null && effectiveHp > 0
+                  ? (effectiveWeightKg / effectiveHp).toFixed(2)
+                  : null;
+              const usesStockEstimate =
+                (hpFromCatalog && cat.baseHp !== null) ||
+                (weightFromCatalog && cat.baseWeightKg !== null);
 
               return (
                 <div key={car.id} className="car-card">
@@ -203,24 +265,32 @@ export function GaragePanel({
                     <div>
                       <h3 className="car-title">{car.nickname ? `${car.nickname} — ${cat.name}` : cat.name}</h3>
                       <div className="muted">
-                        Fonte: {car.source} {car.sourceDetail ? `(${car.sourceDetail})` : ''}
+                        {t('garage.sourceLine', { source: t(SOURCE_KEYS[car.source]) })}{' '}
+                        {car.sourceDetail ? `(${car.sourceDetail})` : ''}
                       </div>
                     </div>
-                    <span className="pill ok">Viva</span>
+                    <span className="pill ok">{t('common.alive')}</span>
                   </div>
 
                   <div className="tag-row">
-                    <span className={`tag ${cat.verificationStatus}`}>{cat.verificationStatus}</span>
+                    <span className={`tag ${cat.verificationStatus}`}>
+                      {t(VERIFICATION_KEYS[cat.verificationStatus])}
+                    </span>
                     <span className="tag">{cat.region}</span>
                     <span className="tag">{car.upgrades.awdSwapSpecII ? '4WD (Swap)' : cat.drivetrain}</span>
                     <span className="tag">{cat.aspiration}</span>
                     <span className="tag">{cat.carClass}</span>
-                    {cat.isSpecIINewV110 && <span className="tag gold">Nuova v1.10</span>}
+                    {cat.isSpecIINewV110 && <span className="tag gold">{t('garage.newV110')}</span>}
                   </div>
 
                   <div className="muted" style={{ fontSize: '0.82rem' }}>
-                    <strong>Potenza:</strong> {car.currentHp ?? 'N/D'} HP · <strong>Peso:</strong> {car.currentWeightKg ?? 'N/D'} kg ·{' '}
-                    <strong>Gomme Ant:</strong> {getTireLabel(car.frontTire)}
+                    <strong>{t('garage.power')}</strong> {effectiveHp ?? t('common.na')} HP ·{' '}
+                    <strong>{t('garage.weight')}</strong> {effectiveWeightKg ?? t('common.na')} kg
+                    {kgPerHp !== null && <> · {kgPerHp} kg/HP</>} ·{' '}
+                    <strong>{t('garage.frontTires')}</strong> {getTireLabel(car.frontTire, locale)}
+                    {usesStockEstimate && (
+                      <div style={{ fontSize: '0.76rem' }}>({t('garage.stockEstimate')})</div>
+                    )}
                   </div>
 
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -229,51 +299,56 @@ export function GaragePanel({
                       className="btn"
                       onClick={() => setEditingId(isEditing ? null : car.id)}
                     >
-                      <Wrench size={14} /> {isEditing ? 'Chiudi setup' : 'Modifica setup'}
+                      <Wrench size={14} /> {isEditing ? t('garage.closeSetup') : t('garage.editSetup')}
                     </button>
                     <button
                       type="button"
                       className="btn"
-                      onClick={() => onRetireCar(car.id, 'Ritirata manualmente dal giocatore')}
+                      onClick={() => onRetireCar(car.id, t('garage.retiredReason'))}
                     >
-                      <Archive size={14} /> Ritira
+                      <Archive size={14} /> {t('garage.retire')}
                     </button>
                     <button
                       type="button"
                       className="btn danger"
-                      onClick={() => onEliminateCar(car.id, 'Eliminazione manuale / regola Nuzlocke')}
+                      onClick={() => onEliminateCar(car.id, t('garage.eliminatedReason'))}
                     >
-                      <Skull size={14} /> Elimina
+                      <Skull size={14} /> {t('garage.eliminate')}
                     </button>
                   </div>
 
                   {isEditing && (
                     <div style={{ borderTop: '1px solid rgba(148,163,184,0.18)', paddingTop: 10 }}>
+                      <p className="muted" style={{ marginTop: 0, fontSize: '0.8rem' }}>
+                        {t('garage.upgradeHint')}
+                      </p>
                       <div className="form-row">
                         <div className="field">
-                          <label>CV attuali</label>
+                          <label>{t('garage.currentHp')}</label>
                           <input
                             type="number"
+                            min={1}
                             value={car.currentHp ?? ''}
-                            placeholder="es. 240"
+                            placeholder="240"
                             onChange={(e) =>
                               onUpdateCar({
                                 ...car,
-                                currentHp: e.target.value ? Number(e.target.value) : null,
+                                currentHp: parsePositiveOrNull(e.target.value),
                               })
                             }
                           />
                         </div>
                         <div className="field">
-                          <label>Peso attuale (kg)</label>
+                          <label>{t('garage.currentWeight')}</label>
                           <input
                             type="number"
+                            min={1}
                             value={car.currentWeightKg ?? ''}
-                            placeholder="es. 1150"
+                            placeholder="1150"
                             onChange={(e) =>
                               onUpdateCar({
                                 ...car,
-                                currentWeightKg: e.target.value ? Number(e.target.value) : null,
+                                currentWeightKg: parsePositiveOrNull(e.target.value),
                               })
                             }
                           />
@@ -281,35 +356,35 @@ export function GaragePanel({
                       </div>
                       <div className="form-row">
                         <div className="field">
-                          <label>Gomme Anteriori (chiave per A-Spec)</label>
+                          <label>{t('garage.frontTiresLabel')}</label>
                           <select
                             value={car.frontTire}
                             onChange={(e) =>
                               onUpdateCar({ ...car, frontTire: e.target.value as TireCompound })
                             }
                           >
-                            {TIRE_OPTIONS.map((t) => (
-                              <option key={t} value={t}>{getTireLabel(t)}</option>
+                            {TIRE_OPTIONS.map((tire) => (
+                              <option key={tire} value={tire}>{getTireLabel(tire, locale)}</option>
                             ))}
                           </select>
                         </div>
                         <div className="field">
-                          <label>Gomme Posteriori</label>
+                          <label>{t('garage.rearTiresLabel')}</label>
                           <select
                             value={car.rearTire}
                             onChange={(e) =>
                               onUpdateCar({ ...car, rearTire: e.target.value as TireCompound })
                             }
                           >
-                            {TIRE_OPTIONS.map((t) => (
-                              <option key={t} value={t}>{getTireLabel(t)}</option>
+                            {TIRE_OPTIONS.map((tire) => (
+                              <option key={tire} value={tire}>{getTireLabel(tire, locale)}</option>
                             ))}
                           </select>
                         </div>
                       </div>
                       <div className="form-row">
                         <div className="field">
-                          <label>Downforce (0–100)</label>
+                          <label>{t('garage.downforce')}</label>
                           <input
                             type="number"
                             min={0}
@@ -324,7 +399,7 @@ export function GaragePanel({
                           />
                         </div>
                         <div className="field">
-                          <label>Alleggerimento (Stage 0–3)</label>
+                          <label>{t('garage.weightReduction')}</label>
                           <select
                             value={car.upgrades.weightReductionStage}
                             onChange={(e) =>
@@ -337,10 +412,10 @@ export function GaragePanel({
                               })
                             }
                           >
-                            <option value={0}>Stock</option>
-                            <option value={1}>Stage 1</option>
-                            <option value={2}>Stage 2</option>
-                            <option value={3}>Stage 3</option>
+                            <option value={0}>{t('garage.stock')}</option>
+                            <option value={1}>{t('garage.stage', { stage: 1 })}</option>
+                            <option value={2}>{t('garage.stage', { stage: 2 })}</option>
+                            <option value={3}>{t('garage.stage', { stage: 3 })}</option>
                           </select>
                         </div>
                       </div>
@@ -356,7 +431,7 @@ export function GaragePanel({
                               })
                             }
                           />
-                          Turbo / Compressore
+                          {t('garage.turbo')}
                         </label>
                         <label className="checkbox-inline">
                           <input
@@ -369,7 +444,7 @@ export function GaragePanel({
                               })
                             }
                           />
-                          Nitro (N2O)
+                          {t('garage.nitrous')}
                         </label>
                         <label className="checkbox-inline">
                           <input
@@ -382,7 +457,7 @@ export function GaragePanel({
                               })
                             }
                           />
-                          AWD Swap (Spec II v1.10)
+                          {t('garage.awdSwap')}
                         </label>
                       </div>
                     </div>
@@ -398,7 +473,8 @@ export function GaragePanel({
         <section className="panel">
           <div className="panel-header">
             <h2 className="panel-title">
-              <Skull size={18} color="#ef4444" /> Cimitero &amp; Auto Ritirate ({deadOrRetired.length})
+              <Skull size={18} color="#ef4444" />{' '}
+              {t('garage.graveyardTitle', { count: deadOrRetired.length })}
             </h2>
           </div>
           <div className="grid-3">
@@ -409,10 +485,10 @@ export function GaragePanel({
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                     <h3 className="car-title">{car.nickname || cat?.name || car.catalogCarId}</h3>
                     <span className={`pill ${car.status === 'dead' ? 'bad' : ''}`}>
-                      {car.status === 'dead' ? 'Eliminata' : 'Ritirata'}
+                      {t(STATUS_KEYS[car.status])}
                     </span>
                   </div>
-                  <div className="muted">{car.eliminationReason ?? 'Nessun dettaglio.'}</div>
+                  <div className="muted">{car.eliminationReason ?? t('garage.noDetail')}</div>
                 </div>
               );
             })}
