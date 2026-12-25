@@ -61,11 +61,12 @@ describe('Race Engineer', () => {
     expect(hardAnalysis.estimatedASpecPoints!).toBeGreaterThan(softAnalysis.estimatedASpecPoints!);
   });
 
-  it('segnala dati mancanti senza inventarli sulle nuove auto v1.10 senza CV/peso verificati', () => {
-    const car = createGarageCarFromCatalog(eclipseV110, 'starter_A');
+  it('segnala dati mancanti senza inventarli sulle auto senza CV/peso', () => {
+    const noSpecs = { ...eclipseV110, baseHp: null, baseWeightKg: null };
+    const car = createGarageCarFromCatalog(noSpecs, 'starter_A');
     const result = analyzeCarForEvent({
       garageCar: car,
-      catalogCar: eclipseV110,
+      catalogCar: noSpecs,
       event: ffChallenge,
     });
     expect(result.estimatedASpecPoints).toBeNull();

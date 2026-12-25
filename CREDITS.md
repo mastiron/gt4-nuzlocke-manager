@@ -26,3 +26,11 @@ Make/model/year facts for the full GT4 roster were transcribed from the
 official Gran Turismo 4 (Japan) car list as published by GTPlanet
 (https://www.gtplanet.net/forum/threads/gran-turismo-4-official-car-list-japan.52577/).
 Only facts are used; no descriptions or other creative content are copied.
+
+## Car technical specs
+
+Stock BHP, power-to-weight ratio, drivetrain and aspiration facts are from
+the public community Gran Turismo 4 car list by Paul Schuurmans
+(https://home.hccnet.nl/paul.schuurmans/gt/gt4.html). Only technical facts
+are used; weight in kg is derived as round(BHP x kg/BHP). Values are
+vanilla GT4 and may differ from Spec II on retouched cars.

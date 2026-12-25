@@ -1,4 +1,5 @@
 import type { CatalogCar, Drivetrain, Region } from '../domain/types';
+import { CAR_SPECS } from './carSpecs';
 
 /**
  * Full Gran Turismo 4 car roster (factual model names + years only).
@@ -794,14 +795,15 @@ export const EXPANDED_CARS: CatalogCar[] = ROWS.map(([manufacturer, model, year,
       : /prius|insight|dualnote/i.test(model)
         ? 'Hybrid'
         : 'Unknown';
+  const spec = CAR_SPECS[`${manufacturer}|${model}|${year}`];
   return {
     id,
     name: `${manufacturer} ${model} '${yy}`,
     manufacturer,
     year,
     region: REGION_BY_MAKE[manufacturer] ?? 'EU',
-    drivetrain: inferDrivetrain(model),
-    aspiration,
+    drivetrain: spec && spec[2] !== 'Unknown' ? spec[2] : inferDrivetrain(model),
+    aspiration: spec && spec[3] !== 'Unknown' ? spec[3] : aspiration,
     carClass: flags.includes('R')
       ? 'Race'
       : flags.includes('C')
@@ -811,13 +813,14 @@ export const EXPANDED_CARS: CatalogCar[] = ROWS.map(([manufacturer, model, year,
           : year <= 1979
             ? 'Classic'
             : 'Normal',
-    baseHp: null,
-    baseWeightKg: null,
+    baseHp: spec ? spec[0] : null,
+    baseWeightKg: spec ? spec[1] : null,
     isConvertible: flags.includes('V') || undefined,
     isTruck: flags.includes('P') || undefined,
     isKei: flags.includes('K') || undefined,
-    verificationStatus: 'partial',
-    sourceNote:
-      'Presenza e anno dalla lista ufficiale GT4 (GTPlanet); CV/peso/trazione da verificare via GTSpecDB.',
+    verificationStatus: spec && spec[4] === 1 ? 'verified' : 'partial',
+    sourceNote: spec
+      ? 'CV/peso/trazione da lista community GT4 (BHP in-game, peso da rapporto peso/potenza); valori vanilla, da confermare via GTSpecDB Spec II.'
+      : 'Presenza e anno dalla lista ufficiale GT4 (GTPlanet); CV/peso/trazione da verificare via GTSpecDB.',
   } satisfies CatalogCar;
 });

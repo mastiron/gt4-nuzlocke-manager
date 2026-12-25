@@ -40,14 +40,27 @@ describe('Integrità dataset GT4 Spec II v1.10', () => {
     expect(byMake.get('Daihatsu')).toBeGreaterThanOrEqual(12);
   });
 
-  it('nessun duplicato nome+casa+anno e specifiche mai inventate nel roster espanso', () => {
+  it('nessun duplicato nome+casa+anno', () => {
     const keys = CATALOG_CARS.map((c) => `${c.manufacturer}|${c.name}|${c.year}`);
     expect(new Set(keys).size).toBe(keys.length);
-    for (const c of CATALOG_CARS.filter((x) => x.id.startsWith('gt4-'))) {
-      expect(c.baseHp).toBeNull();
-      expect(c.baseWeightKg).toBeNull();
-      expect(c.verificationStatus).toBe('partial');
+  });
+
+  it('specifiche tecniche GT4 per quasi tutto il catalogo, valori plausibili', () => {
+    const withSpecs = CATALOG_CARS.filter((c) => c.baseHp !== null && c.baseWeightKg !== null);
+    expect(withSpecs.length).toBeGreaterThanOrEqual(720);
+    expect(withSpecs.length / CATALOG_CARS.length).toBeGreaterThan(0.95);
+    for (const c of withSpecs) {
+      expect(c.baseHp!).toBeGreaterThanOrEqual(1);
+      expect(c.baseHp!).toBeLessThanOrEqual(1100);
+      expect(c.baseWeightKg!).toBeGreaterThanOrEqual(250);
+      expect(c.baseWeightKg!).toBeLessThanOrEqual(3600);
     }
+    const city = CATALOG_CARS.find((c) => c.name.includes('City Turbo'));
+    expect(city?.baseHp).toBe(99);
+    expect(city?.baseWeightKg).toBe(734);
+    const civic = CATALOG_CARS.find((c) => c.name.includes('Civic 1500 25i'));
+    expect(civic?.baseHp).toBe(90);
+    expect(civic?.baseWeightKg).toBe(813);
   });
 
   it('contiene ID univoci e verificationStatus valido per tutti gli eventi', () => {
