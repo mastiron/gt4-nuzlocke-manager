@@ -103,7 +103,6 @@ export function ManufacturerLogo({
  * drawings — typographic, dealership style.
  */
 export function CarVisual({ car, className }: { car: CatalogCar; className?: string }) {
-  const hue = manufacturerHue(car.manufacturer);
   return (
     <span
       className={className ?? 'car-visual'}

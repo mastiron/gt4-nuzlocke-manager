@@ -519,22 +519,10 @@ export function App() {
         <div className="gt-header-inner">
           <div className="brand">
             <div className="brand-mark" aria-hidden="true">
-              <svg width="26" height="26" viewBox="0 0 48 48" fill="none">
-                <rect x="9" y="6" width="4" height="36" rx="2" fill="currentColor" />
-                <g>
-                  <rect x="13" y="8" width="7" height="6" fill="currentColor" opacity=".95" />
-                  <rect x="20" y="8" width="7" height="6" fill="currentColor" opacity=".35" />
-                  <rect x="27" y="8" width="7" height="6" fill="currentColor" opacity=".95" />
-                  <rect x="34" y="8" width="7" height="6" fill="currentColor" opacity=".35" />
-                  <rect x="13" y="14" width="7" height="6" fill="currentColor" opacity=".35" />
-                  <rect x="20" y="14" width="7" height="6" fill="currentColor" opacity=".95" />
-                  <rect x="27" y="14" width="7" height="6" fill="currentColor" opacity=".35" />
-                  <rect x="34" y="14" width="7" height="6" fill="currentColor" opacity=".95" />
-                  <rect x="13" y="20" width="7" height="6" fill="currentColor" opacity=".95" />
-                  <rect x="20" y="20" width="7" height="6" fill="currentColor" opacity=".35" />
-                  <rect x="27" y="20" width="7" height="6" fill="currentColor" opacity=".95" />
-                  <rect x="34" y="20" width="7" height="6" fill="currentColor" opacity=".35" />
-                </g>
+              <svg width="28" height="28" viewBox="0 0 48 48" fill="none">
+                <polygon points="38,10 25,22 17,31 23,26" fill="#e53935" />
+                <circle cx="24" cy="24" r="3.2" fill="#e53935" />
+                <circle cx="24" cy="24" r="1.3" fill="#000000" />
               </svg>
             </div>
             <div>

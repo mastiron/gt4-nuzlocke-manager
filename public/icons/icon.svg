@@ -1,15 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Original checkered-flag mark, flat Material colors. No GT logo. -->
-  <rect width="512" height="512" fill="#1c1914"/>
-  <rect x="150" y="96" width="26" height="330" rx="13" fill="#ffb868"/>
-  <circle cx="163" cy="88" r="24" fill="#ffb868"/>
-  <g>
-    <rect x="176" y="112" width="62" height="52" fill="#f5f0e8"/><rect x="238" y="112" width="62" height="52" fill="#26221c"/>
-    <rect x="300" y="112" width="62" height="52" fill="#f5f0e8"/><rect x="362" y="112" width="62" height="52" fill="#26221c"/>
-    <rect x="176" y="164" width="62" height="52" fill="#26221c"/><rect x="238" y="164" width="62" height="52" fill="#f5f0e8"/>
-    <rect x="300" y="164" width="62" height="52" fill="#26221c"/><rect x="362" y="164" width="62" height="52" fill="#f5f0e8"/>
-    <rect x="176" y="216" width="62" height="52" fill="#f5f0e8"/><rect x="238" y="216" width="62" height="52" fill="#26221c"/>
-    <rect x="300" y="216" width="62" height="52" fill="#f5f0e8"/><rect x="362" y="216" width="62" height="52" fill="#26221c"/>
-  </g>
-  <rect x="176" y="112" width="248" height="156" fill="none" stroke="#ffb868" stroke-width="10"/>
+  <!-- Original minimal mark: single red tachometer needle on black. No GT logo. -->
+  <rect width="512" height="512" fill="#000000"/>
+  <polygon points="402,110 268,238 178,334 244,274" fill="#e53935"/>
+  <circle cx="256" cy="256" r="28" fill="#e53935"/>
+  <circle cx="256" cy="256" r="11" fill="#000000"/>
 </svg>
