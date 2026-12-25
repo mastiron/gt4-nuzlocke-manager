@@ -38,6 +38,9 @@ import { EventsPanel } from './components/EventsPanel';
 import { RaceEngineerPanel } from './components/RaceEngineerPanel';
 import { RaceLogPanel } from './components/RaceLogPanel';
 import { SettingsBackupPanel } from './components/SettingsBackupPanel';
+import { Onboarding } from './components/Onboarding';
+import { markOnboardingDone, readOnboardingDone } from './domain/onboarding';
+import { nextPendingEvent } from './domain/carVisual';
 import { useI18n } from './i18n';
 
 export function App() {
@@ -48,6 +51,7 @@ export function App() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [storagePersisted, setStoragePersisted] = useState<boolean | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>('map');
+  const [showTutorial, setShowTutorial] = useState(() => !readOnboardingDone(window.localStorage));
 
   const [rules, setRules] = useState<NuzlockeRules>(DEFAULT_NUZLOCKE_RULES);
   const [garage, setGarage] = useState<GarageCar[]>([]);
@@ -581,6 +585,12 @@ export function App() {
               <GtModeMap
                 stats={stats}
                 maxAliveCars={rules.maxAliveCars}
+                garage={garage}
+                catalog={allCatalogCars}
+                nextEvent={nextPendingEvent(
+                  GAME_EVENTS,
+                  new Set(eventProgress.filter((p) => p.completed).map((p) => p.eventId)),
+                )}
                 onNavigate={setActiveTab}
               />
             )}
@@ -647,11 +657,21 @@ export function App() {
                 onExportBackup={handleExportBackup}
                 onImportBackup={handleImportBackup}
                 onResetRun={handleResetRun}
+                onOpenTutorial={() => setShowTutorial(true)}
               />
             )}
           </>
         )}
       </main>
+
+      {showTutorial && loaded && (
+        <Onboarding
+          onClose={() => {
+            markOnboardingDone(window.localStorage);
+            setShowTutorial(false);
+          }}
+        />
+      )}
 
       <footer className="footer-note">
         {t('app.footer', { version: DATASET_META.datasetVersion })}

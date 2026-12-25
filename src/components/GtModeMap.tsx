@@ -2,21 +2,61 @@ import { useState } from 'react';
 import { MapPin, Car, Award, Flag, Wrench, ScrollText, Image as ImageIcon } from 'lucide-react';
 import type { RunStats } from '../domain/stats';
 import { useI18n } from '../i18n';
+import type { CatalogCar, GameEvent, GarageCar } from '../domain/types';
+import { CarSilhouette } from './CarSilhouette';
 
 export type AppTab = 'map' | 'licenses' | 'garage' | 'events' | 'engineer' | 'log' | 'settings';
 
 interface GtModeMapProps {
   stats: RunStats;
   maxAliveCars: number;
+  garage?: GarageCar[];
+  catalog?: CatalogCar[];
+  nextEvent?: GameEvent | null;
   onNavigate: (tab: AppTab) => void;
 }
 
-export function GtModeMap({ stats, maxAliveCars, onNavigate }: GtModeMapProps) {
+export function GtModeMap({ stats, maxAliveCars, garage = [], catalog = [], nextEvent = null, onNavigate }: GtModeMapProps) {
   const { t } = useI18n();
   const [imageMissing, setImageMissing] = useState(false);
 
+  const aliveCars = garage.filter((c) => c.status === 'alive');
+
   return (
     <div>
+      <section className="panel next-race-panel">
+        <div className="panel-header" style={{ marginBottom: 8 }}>
+          <h2 className="panel-title"><Flag size={18} color="#f6c75e" /> {t('home.nextRace')}</h2>
+          <button type="button" className="btn primary" onClick={() => onNavigate('events')}>
+            {t('home.openEvents')}
+          </button>
+        </div>
+        {nextEvent ? (
+          <p className="next-race-name">
+            {nextEvent.name} <span className="muted">· {nextEvent.category} · {nextEvent.surface}</span>
+          </p>
+        ) : (
+          <p className="muted">{t('home.nextRaceDone')}</p>
+        )}
+        <div className="garage-slots" aria-label={t('home.garageSlots')}>
+          {Array.from({ length: maxAliveCars }, (_, i) => {
+            const slotCar = aliveCars[i];
+            const slotCat = slotCar ? catalog.find((c) => c.id === slotCar.catalogCarId) : undefined;
+            return (
+              <button
+                key={i}
+                type="button"
+                className={`garage-slot ${slotCar ? 'filled' : 'empty'}`}
+                onClick={() => onNavigate('garage')}
+              >
+                {slotCat ? <CarSilhouette car={slotCat} /> : <span className="slot-empty-label">{t('home.slotEmpty')}</span>}
+                <span className="slot-name">{slotCar ? (slotCar.nickname || slotCat?.name || '') : `${i + 1}`}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       <div className="grid-stats">
         <div className="stat-card">
           <div className="stat-label">{t('home.aliveCars')}</div>

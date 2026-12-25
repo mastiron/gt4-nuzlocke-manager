@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Flag, CheckCircle2, Trophy } from 'lucide-react';
+import { Flag, CheckCircle2, Trophy, ArrowLeft } from 'lucide-react';
 import { useI18n, type MessageKey } from '../i18n';
 import { localizeEventNote } from '../i18n/dataNotes';
+import { groupEventsByCategory } from '../domain/carVisual';
 import type { EventCategory, EventProgress, GameEvent, VerificationStatus } from '../domain/types';
 
 const VERIFICATION_KEYS: Record<VerificationStatus, MessageKey> = {
@@ -17,19 +18,11 @@ interface EventsPanelProps {
   onSendToEngineer: (eventId: string) => void;
 }
 
-const CATEGORIES: Array<EventCategory | 'ALL'> = [
-  'ALL',
-  'Beginner',
-  'Professional',
-  'Extreme',
-  'European',
-  'American',
-  'Japanese',
-  'Special Condition',
-  'Endurance',
-  'Driving Mission',
-];
-
+/**
+ * Events as category tiles first (with completion progress), then readable
+ * event cards for the chosen category. Search jumps across all categories.
+ * Cards replace the old wide table, which was hard to read on phones.
+ */
 export function EventsPanel({
   events,
   eventProgress,
@@ -37,20 +30,31 @@ export function EventsPanel({
   onSendToEngineer,
 }: EventsPanelProps) {
   const { locale, t } = useI18n();
-  const [category, setCategory] = useState<EventCategory | 'ALL'>('ALL');
+  const [category, setCategory] = useState<EventCategory | 'ALL' | null>(null);
   const [onlyPending, setOnlyPending] = useState(false);
   const [search, setSearch] = useState('');
 
+  const completedIds = useMemo(
+    () => new Set(eventProgress.filter((p) => p.completed).map((p) => p.eventId)),
+    [eventProgress],
+  );
+  const groups = useMemo(
+    () => groupEventsByCategory(events, completedIds),
+    [events, completedIds],
+  );
+
+  const query = search.trim().toLowerCase();
+  const showList = category !== null || query.length > 0;
+
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return events.filter((e) => {
-      if (category !== 'ALL' && e.category !== category) return false;
+      if (!query && category && category !== 'ALL' && e.category !== category) return false;
       const prog = eventProgress.find((p) => p.eventId === e.id);
       if (onlyPending && prog?.completed) return false;
-      if (q && !e.name.toLowerCase().includes(q) && !e.category.toLowerCase().includes(q)) return false;
+      if (query && !e.name.toLowerCase().includes(query) && !e.category.toLowerCase().includes(query)) return false;
       return true;
     });
-  }, [events, eventProgress, category, onlyPending, search]);
+  }, [events, eventProgress, category, onlyPending, query]);
 
   return (
     <section className="panel">
@@ -58,22 +62,15 @@ export function EventsPanel({
         <h2 className="panel-title">
           <Flag size={18} color="#f6c75e" /> {t('events.title')}
         </h2>
-        <span className="pill gold">{t('events.shown', { count: filtered.length })}</span>
+        <span className="pill gold">{t('events.shown', { count: showList ? filtered.length : events.length })}</span>
       </div>
 
       <div className="form-row">
         <div className="field">
-          <label>{t('events.categoryLabel')}</label>
-          <select value={category} onChange={(e) => setCategory(e.target.value as EventCategory | 'ALL')}>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>{c === 'ALL' ? t('events.allCategories') : c}</option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
           <label>{t('events.searchLabel')}</label>
           <input
-            type="text"
+            type="search"
+            inputMode="search"
             placeholder={t('events.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -91,65 +88,100 @@ export function EventsPanel({
         </div>
       </div>
 
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>{t('events.colEvent')}</th>
-              <th>{t('events.colCategory')}</th>
-              <th>{t('events.colLicense')}</th>
-              <th>{t('events.colOpponents')}</th>
-              <th>{t('events.colDataStatus')}</th>
-              <th>{t('events.colProgress')}</th>
-              <th>{t('events.colActions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((ev) => {
-              const prog = eventProgress.find((p) => p.eventId === ev.id);
-              return (
-                <tr key={ev.id}>
-                  <td>
-                    <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                      {ev.isChampionship && <Trophy size={14} color="#f6c75e" />}
-                      {ev.name}
+      {!showList ? (
+        <>
+          <p className="muted picker-hint">{t('events.chooseCategory')}</p>
+          <div className="make-grid">
+            <button type="button" className="make-tile category-tile" onClick={() => setCategory('ALL')}>
+              <span className="make-badge" aria-hidden="true">★</span>
+              <span className="make-name">{t('events.allEvents')}</span>
+              <span className="make-count">
+                {t('events.categoryProgress', { done: completedIds.size, total: events.length })}
+              </span>
+            </button>
+            {groups.map((g) => (
+              <button
+                key={g.category}
+                type="button"
+                className="make-tile category-tile"
+                onClick={() => setCategory(g.category)}
+              >
+                <span className="make-badge" aria-hidden="true">
+                  {g.category.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+                </span>
+                <span className="make-name">{g.category}</span>
+                <span className="make-count">
+                  {t('events.categoryProgress', { done: g.completed, total: g.events.length })}
+                </span>
+                <span className="progress-bar tile-progress" aria-hidden="true">
+                  <span
+                    className="progress-fill"
+                    style={{ width: `${g.events.length ? (g.completed / g.events.length) * 100 : 0}%` }}
+                  />
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="picker-breadcrumb">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setCategory(null);
+                setSearch('');
+              }}
+            >
+              <ArrowLeft size={16} /> {t('events.allCategories')}
+            </button>
+            <strong>{query ? t('picker.searchResults', { count: filtered.length }) : category === 'ALL' ? t('events.allEvents') : category}</strong>
+          </div>
+
+          {filtered.length === 0 ? (
+            <p className="muted empty-state">{t('picker.noResults')}</p>
+          ) : (
+            <div className="model-grid event-grid">
+              {filtered.map((ev) => {
+                const prog = eventProgress.find((p) => p.eventId === ev.id);
+                return (
+                  <article key={ev.id} className={`event-card ${prog?.completed ? 'completed' : ''}`}>
+                    <div className="event-card-head">
+                      <h3>
+                        {ev.isChampionship && <Trophy size={15} color="#f6c75e" />} {ev.name}
+                      </h3>
+                      {prog?.completed ? (
+                        <span className="pill ok">
+                          <CheckCircle2 size={13} /> {t('events.completed')}
+                          {prog.bestASpecPoints !== undefined ? ` (${prog.bestASpecPoints} pt)` : ''}
+                        </span>
+                      ) : (
+                        <span className="pill">{t('events.todo')}</span>
+                      )}
                     </div>
-                    <div className="muted" style={{ fontSize: '0.76rem' }}>
-                      {t('events.races', { count: ev.racesCount })} · {ev.surface} ·{' '}
-                      {localizeEventNote(ev.regulations.notes, locale) ?? t('events.freeRegulation')}
-                    </div>
-                  </td>
-                  <td>{ev.category}</td>
-                  <td>{ev.licenseRequired === 'None' ? t('common.none') : ev.licenseRequired}</td>
-                  <td title={t('events.opponentEstimateNote')}>
-                    {ev.typicalOpponentHp !== null ? `~${ev.typicalOpponentHp} HP` : t('common.na')}
-                    {ev.typicalOpponentWeightKg !== null ? ` / ~${ev.typicalOpponentWeightKg} kg` : ''}
-                    <div className="muted" style={{ fontSize: '0.72rem' }}>
-                      {t('events.opponentEstimateNote')}
-                    </div>
-                  </td>
-                  <td>
-                    <span className={`tag ${ev.verificationStatus}`}>
-                      {t(VERIFICATION_KEYS[ev.verificationStatus])}
-                    </span>
-                  </td>
-                  <td>
-                    {prog?.completed ? (
-                      <span className="pill ok">
-                        <CheckCircle2 size={13} /> {t('events.completed')}
-                        {prog.bestASpecPoints !== undefined ? ` (${prog.bestASpecPoints} pt)` : ''}
+                    <div className="tag-row">
+                      <span className="tag gold">{ev.category}</span>
+                      <span className="tag">
+                        {t('events.colLicense')}: {ev.licenseRequired === 'None' ? t('common.none') : ev.licenseRequired}
                       </span>
-                    ) : (
-                      <span className="pill">{t('events.todo')}</span>
-                    )}
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        className="btn"
-                        onClick={() => onSendToEngineer(ev.id)}
-                      >
+                      <span className="tag">{ev.surface}</span>
+                      <span className={`tag ${ev.verificationStatus}`}>
+                        {t(VERIFICATION_KEYS[ev.verificationStatus])}
+                      </span>
+                    </div>
+                    <p className="muted event-meta">
+                      {t('events.races', { count: ev.racesCount })} ·{' '}
+                      {localizeEventNote(ev.regulations.notes, locale) ?? t('events.freeRegulation')}
+                    </p>
+                    <p className="muted event-meta" title={t('events.opponentEstimateNote')}>
+                      {t('events.colOpponents')}:{' '}
+                      {ev.typicalOpponentHp !== null ? `~${ev.typicalOpponentHp} HP` : t('common.na')}
+                      {ev.typicalOpponentWeightKg !== null ? ` / ~${ev.typicalOpponentWeightKg} kg` : ''}
+                      {' '}({t('events.opponentEstimateNote')})
+                    </p>
+                    <div className="event-actions">
+                      <button type="button" className="btn" onClick={() => onSendToEngineer(ev.id)}>
                         {t('events.analyze')}
                       </button>
                       <button
@@ -160,13 +192,13 @@ export function EventsPanel({
                         {prog?.completed ? t('events.reopen') : t('events.markFirst')}
                       </button>
                     </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
     </section>
   );
 }

@@ -17,6 +17,8 @@ Your run lives entirely on your device: no account, no backend, no tracking. Ins
 - **English / Italian UI** with automatic device-language detection (see below).
 - **Automated tests** with Vitest.
 
+- **Mobile-first UX**: safe-area aware layout (status/gesture bars never cover content), bottom navigation on phones, manufacturer tiles → model cards with generic body silhouettes (no logos/photos), event category tiles with progress, visual garage slots, next-race spotlight and a first-run tutorial (reopenable from Rules & Backup).
+
 ## Languages
 
 The app is available in **English and Italian**:

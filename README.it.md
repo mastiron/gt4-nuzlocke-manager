@@ -4,6 +4,8 @@
 
 Applicazione **offline-first Progressive Web App (PWA)** installabile su **Android, Windows e macOS** per gestire una Nuzlocke Challenge su **Gran Turismo 4 Spec II v1.10** con **Randomizer**.
 
+- **UX mobile-first**: layout con safe area (barra di stato/gesture non coprono i contenuti), navigazione inferiore su telefono, quadrati per casa automobilistica → card modelli con silhouette generiche (niente loghi/foto), categorie eventi con progresso, slot garage visivi, prossima gara in evidenza e tutorial iniziale (riapribile da Regole & Backup).
+
 ## Cosa include
 - **Patenti Starter B, A, IB, IA** (Bronzo) con selezione auto premio Randomizer direttamente dal catalogo.
 - **Garage con massimo 6 auto vive** (configurabile), selezione da catalogo, setup CV/peso/gomme/downforce/AWD Swap Spec II v1.10, cimitero e auto ritirate.

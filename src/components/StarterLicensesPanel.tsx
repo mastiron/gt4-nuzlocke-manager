@@ -4,6 +4,8 @@ import { STARTER_LICENSES } from '../data/licenses';
 import { useI18n, type MessageKey } from '../i18n';
 import { localizeLicense } from '../i18n/dataNotes';
 import { QuickAddCatalogCar } from './QuickAddCatalogCar';
+import { CarPicker } from './CarPicker';
+import { CarSilhouette } from './CarSilhouette';
 import type {
   CatalogCar,
   GarageCar,
@@ -52,16 +54,6 @@ export function StarterLicensesPanel({
   const [nicknameByLicense, setNicknameByLicense] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  /** Specifiche stock per le option del catalogo: HP/peso e kg/HP se noti. */
-  const catalogSpecsLabel = (car: CatalogCar): string => {
-    const parts: string[] = [];
-    if (car.baseHp !== null) parts.push(`${car.baseHp} HP`);
-    if (car.baseWeightKg !== null) parts.push(`${car.baseWeightKg} kg`);
-    if (car.baseHp !== null && car.baseWeightKg !== null && car.baseHp > 0) {
-      parts.push(`${(car.baseWeightKg / car.baseHp).toFixed(2)} kg/HP`);
-    }
-    return parts.length > 0 ? parts.join(' · ') : t('common.unknownSpecs');
-  };
 
   return (
     <section className="panel">
@@ -120,32 +112,27 @@ export function StarterLicensesPanel({
               </div>
 
               {assignedCar && assignedCatalog ? (
-                <div className="alert success" style={{ marginBottom: 0 }}>
+                <div>
+                  <CarSilhouette car={assignedCatalog} className="car-silhouette card-visual" />
+                  <div className="alert success" style={{ marginBottom: 0 }}>
                   <strong>{t('licenses.assignedCar')}</strong> {assignedCar.nickname ? `${assignedCar.nickname} (${assignedCatalog.name})` : assignedCatalog.name}
                   {' · '}
                   {t('licenses.medal')} <strong>{t(MEDAL_KEYS[progress?.medal ?? 'none'])}</strong>
                   {' · '}
                   {t('licenses.status')} <strong>{t(STATUS_KEYS[assignedCar.status])}</strong>
+                  </div>
                 </div>
               ) : (
                 <>
-                  <div className="form-row" style={{ marginBottom: 0 }}>
-                    <div className="field">
-                      <label>{t('licenses.prizeCarLabel')}</label>
-                      <select
-                        value={selectedCarId}
-                        onChange={(e) =>
-                          setSelectedCarByLicense((prev) => ({ ...prev, [lic.id]: e.target.value }))
-                        }
-                      >
-                        {catalog.map((car) => (
-                          <option key={car.id} value={car.id}>
-                            {car.name} [{car.drivetrain} · {car.region}] · {catalogSpecsLabel(car)}
-                            {car.isSpecIINewV110 ? ' ★ v1.10' : ''}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                  <div className="field">
+                    <label>{t('licenses.prizeCarLabel')}</label>
+                    <CarPicker
+                      catalog={catalog}
+                      selectedId={selectedCarId}
+                      onSelect={(carId) =>
+                        setSelectedCarByLicense((prev) => ({ ...prev, [lic.id]: carId }))
+                      }
+                    />
                   </div>
                   <div className="form-row" style={{ marginBottom: 0 }}>
                     <div className="field">

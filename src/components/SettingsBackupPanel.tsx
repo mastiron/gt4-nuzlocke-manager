@@ -21,6 +21,7 @@ interface SettingsBackupPanelProps {
     ok: boolean;
     error?: string;
   }>;
+  onOpenTutorial?: () => void;
 }
 
 type Status = { type: 'success' | 'error'; text: string } | null;
@@ -36,6 +37,7 @@ export function SettingsBackupPanel({
   onExportBackup,
   onImportBackup,
   onResetRun,
+  onOpenTutorial,
 }: SettingsBackupPanelProps) {
   const { locale, preference, setPreference, t } = useI18n();
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -227,6 +229,13 @@ export function SettingsBackupPanel({
           </h2>
         </div>
 
+        {onOpenTutorial && (
+          <div style={{ marginBottom: 12 }}>
+            <button type="button" className="btn" onClick={onOpenTutorial}>
+              {t('settings.tutorial')}
+            </button>
+          </div>
+        )}
         {status && <div className={`alert ${status.type}`}>{status.text}</div>}
 
         <p className="muted" style={{ marginTop: 0 }}>

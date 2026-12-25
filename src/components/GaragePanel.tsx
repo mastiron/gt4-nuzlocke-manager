@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Car, Plus, Skull, Archive, Wrench } from 'lucide-react';
 import { getTireLabel } from '../domain/raceEngineer';
 import { useI18n, type MessageKey } from '../i18n';
 import { QuickAddCatalogCar } from './QuickAddCatalogCar';
+import { CarPicker } from './CarPicker';
+import { CarSilhouette } from './CarSilhouette';
 import type {
   CarAcquisitionSource,
   CatalogCar,
@@ -86,7 +88,6 @@ export function GaragePanel({
   onAddCustomCatalogCar,
 }: GaragePanelProps) {
   const { locale, t } = useI18n();
-  const [search, setSearch] = useState('');
   const [selectedCatalogId, setSelectedCatalogId] = useState(catalog[0]?.id ?? '');
   const [source, setSource] = useState<CarAcquisitionSource>('event_prize');
   const [sourceDetail, setSourceDetail] = useState('');
@@ -94,37 +95,14 @@ export function GaragePanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const filteredCatalog = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return catalog;
-    return catalog.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.manufacturer.toLowerCase().includes(q) ||
-        c.drivetrain.toLowerCase().includes(q) ||
-        c.region.toLowerCase().includes(q),
-    );
-  }, [catalog, search]);
 
-  // La selezione resta coerente col filtro: se l'auto scelta è filtrata fuori,
-  // select e aggiunta usano la prima auto visibile, mai una nascosta.
-  const effectiveSelectedId = filteredCatalog.some((c) => c.id === selectedCatalogId)
+  const effectiveSelectedId = catalog.some((c) => c.id === selectedCatalogId)
     ? selectedCatalogId
-    : (filteredCatalog[0]?.id ?? '');
+    : (catalog[0]?.id ?? '');
 
   const aliveCars = garage.filter((c) => c.status === 'alive');
   const deadOrRetired = garage.filter((c) => c.status !== 'alive');
 
-  /** Specifiche stock per le option del catalogo: HP/peso e kg/HP se noti. */
-  const catalogSpecsLabel = (c: CatalogCar): string => {
-    const parts: string[] = [];
-    if (c.baseHp !== null) parts.push(`${c.baseHp} HP`);
-    if (c.baseWeightKg !== null) parts.push(`${c.baseWeightKg} kg`);
-    if (c.baseHp !== null && c.baseWeightKg !== null && c.baseHp > 0) {
-      parts.push(`${(c.baseWeightKg / c.baseHp).toFixed(2)} kg/HP`);
-    }
-    return parts.length > 0 ? parts.join(' · ') : t('common.unknownSpecs');
-  };
 
   return (
     <div>
@@ -140,31 +118,7 @@ export function GaragePanel({
 
         {feedback && <div className={`alert ${feedback.type}`}>{feedback.text}</div>}
 
-        <div className="form-row">
-          <div className="field">
-            <label>{t('garage.searchLabel')}</label>
-            <input
-              type="text"
-              placeholder={t('garage.searchPlaceholder')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label>{t('garage.carLabel')}</label>
-            <select
-              value={effectiveSelectedId}
-              onChange={(e) => setSelectedCatalogId(e.target.value)}
-            >
-              {filteredCatalog.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} [{c.drivetrain} · {c.region} · {c.carClass}] · {catalogSpecsLabel(c)}
-                  {c.isSpecIINewV110 ? ' ★ v1.10' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <CarPicker catalog={catalog} selectedId={effectiveSelectedId} onSelect={setSelectedCatalogId} />
 
         <div className="form-row">
           <div className="field">
@@ -237,6 +191,19 @@ export function GaragePanel({
           </h2>
         </div>
 
+        <div className="garage-slots" aria-label={t('garage.slotsTitle')}>
+          {Array.from({ length: rules.maxAliveCars }, (_, i) => {
+            const slotCar = aliveCars[i];
+            const slotCat = slotCar ? catalog.find((c) => c.id === slotCar.catalogCarId) : undefined;
+            return (
+              <div key={i} className={`garage-slot ${slotCar ? 'filled' : 'empty'}`}>
+                {slotCat ? <CarSilhouette car={slotCat} /> : <span className="slot-empty-label">{t('home.slotEmpty')}</span>}
+                <span className="slot-name">{slotCar ? (slotCar.nickname || slotCat?.name || '') : `${i + 1}`}</span>
+              </div>
+            );
+          })}
+        </div>
+
         {aliveCars.length === 0 ? (
           <p className="muted">{t('garage.empty')}</p>
         ) : (
@@ -261,6 +228,7 @@ export function GaragePanel({
 
               return (
                 <div key={car.id} className="car-card">
+                  <CarSilhouette car={cat} className="car-silhouette card-visual" />
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                     <div>
                       <h3 className="car-title">{car.nickname ? `${car.nickname} — ${cat.name}` : cat.name}</h3>
@@ -482,6 +450,7 @@ export function GaragePanel({
               const cat = catalog.find((c) => c.id === car.catalogCarId);
               return (
                 <div key={car.id} className={`car-card ${car.status}`}>
+                  {cat && <CarSilhouette car={cat} className="car-silhouette card-visual" />}
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                     <h3 className="car-title">{car.nickname || cat?.name || car.catalogCarId}</h3>
                     <span className={`pill ${car.status === 'dead' ? 'bad' : ''}`}>
