@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GT4 Nuzlocke</string>
+    <string name="title_activity_main">GT4 Nuzlocke</string>
+    <string name="package_name">it.gt4specii.nuzlocke</string>
+    <string name="custom_url_scheme">it.gt4specii.nuzlocke</string>
+</resources>

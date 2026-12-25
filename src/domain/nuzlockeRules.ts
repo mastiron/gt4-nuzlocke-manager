@@ -1,0 +1,268 @@
+import type {
+  CarAcquisitionSource,
+  CarUpgrades,
+  CatalogCar,
+  EventProgress,
+  GameEvent,
+  GarageCar,
+  NuzlockeRules,
+  RaceLogEntry,
+  RaceOutcome,
+  StarterLicenseId,
+  StarterLicenseProgress,
+} from './types';
+
+export const DEFAULT_NUZLOCKE_RULES: NuzlockeRules = {
+  maxAliveCars: 6,
+  requireStarterLicenses: ['B', 'A', 'IB', 'IA'],
+  eliminateOnLoss: true,
+  eliminateOnBelowMinASpec: false,
+  minASpecPoints: 100,
+  allowFreeDealership: false,
+  onePrizePerEvent: true,
+};
+
+export const DEFAULT_CAR_UPGRADES: CarUpgrades = {
+  engineStage: 0,
+  turboOrSupercharger: false,
+  ecuChip: false,
+  exhaust: 'stock',
+  weightReductionStage: 0,
+  wingDownforce: false,
+  nitrous: false,
+  awdSwapSpecII: false,
+  customTransmission: false,
+  suspension: false,
+};
+
+export function createInitialStarterLicenses(): StarterLicenseProgress[] {
+  const ids: StarterLicenseId[] = ['B', 'A', 'IB', 'IA'];
+  return ids.map((licenseId) => ({
+    licenseId,
+    medal: 'none',
+  }));
+}
+
+export function countAliveCars(garage: GarageCar[]): number {
+  return garage.filter((c) => c.status === 'alive').length;
+}
+
+export function canAddAliveCar(
+  garage: GarageCar[],
+  rules: NuzlockeRules,
+): { allowed: boolean; reason?: string } {
+  const alive = countAliveCars(garage);
+  if (alive >= rules.maxAliveCars) {
+    return {
+      allowed: false,
+      reason: `Limite garage raggiunto: massimo ${rules.maxAliveCars} auto vive. Elimina o ritira una vettura prima di aggiungerne un'altra.`,
+    };
+  }
+  return { allowed: true };
+}
+
+export function canAcquireFromSource(
+  source: CarAcquisitionSource,
+  rules: NuzlockeRules,
+): { allowed: boolean; reason?: string } {
+  if ((source === 'dealership' || source === 'used') && !rules.allowFreeDealership) {
+    return {
+      allowed: false,
+      reason: 'Acquisti liberi dal concessionario disattivati nelle regole Nuzlocke attive (solo patenti starter e auto premio).',
+    };
+  }
+  return { allowed: true };
+}
+
+export function createGarageCarFromCatalog(
+  catalogCar: CatalogCar,
+  source: CarAcquisitionSource,
+  options?: {
+    id?: string;
+    nickname?: string;
+    sourceDetail?: string;
+    nowIso?: string;
+  },
+): GarageCar {
+  const now = options?.nowIso ?? new Date().toISOString();
+  const id = options?.id ?? `car-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  return {
+    id,
+    catalogCarId: catalogCar.id,
+    nickname: options?.nickname?.trim() || undefined,
+    source,
+    sourceDetail: options?.sourceDetail,
+    status: 'alive',
+    acquiredAt: now,
+    currentHp: catalogCar.baseHp,
+    currentWeightKg: catalogCar.baseWeightKg,
+    frontTire: catalogCar.carClass === 'Race' ? 'R2_RacingHard' : 'N3_Street',
+    rearTire: catalogCar.carClass === 'Race' ? 'R2_RacingHard' : 'N3_Street',
+    downforceLevel: catalogCar.carClass === 'Race' ? 40 : 0,
+    upgrades: { ...DEFAULT_CAR_UPGRADES },
+  };
+}
+
+export function isStarterSetupComplete(
+  starterLicenses: StarterLicenseProgress[],
+  rules: NuzlockeRules,
+): boolean {
+  return rules.requireStarterLicenses.every((reqId) => {
+    const entry = starterLicenses.find((l) => l.licenseId === reqId);
+    return entry && entry.medal !== 'none';
+  });
+}
+
+export function canClaimEventPrize(
+  eventId: string,
+  progressList: EventProgress[],
+  rules: NuzlockeRules,
+): { allowed: boolean; reason?: string } {
+  if (!rules.onePrizePerEvent) return { allowed: true };
+  const progress = progressList.find((p) => p.eventId === eventId);
+  if (progress?.prizeClaimedCarId) {
+    return {
+      allowed: false,
+      reason: 'Premio Randomizer già riscattato per questo evento.',
+    };
+  }
+  return { allowed: true };
+}
+
+export function evaluateRaceOutcome(params: {
+  position: number;
+  aspecPoints: number;
+  dnf?: boolean;
+  rules: NuzlockeRules;
+}): { outcome: RaceOutcome; shouldEliminate: boolean; eliminationReason?: string } {
+  const { position, aspecPoints, dnf, rules } = params;
+
+  if (dnf) {
+    return {
+      outcome: 'dnf',
+      shouldEliminate: rules.eliminateOnLoss,
+      eliminationReason: rules.eliminateOnLoss ? 'DNF / Ritiro in gara' : undefined,
+    };
+  }
+
+  if (position > 1) {
+    return {
+      outcome: 'loss',
+      shouldEliminate: rules.eliminateOnLoss,
+      eliminationReason: rules.eliminateOnLoss ? `Sconfitta (posizione ${position}°)` : undefined,
+    };
+  }
+
+  if (rules.eliminateOnBelowMinASpec && aspecPoints < rules.minASpecPoints) {
+    return {
+      outcome: 'win',
+      shouldEliminate: true,
+      eliminationReason: `Vittoria sotto soglia A-Spec (${aspecPoints} < ${rules.minASpecPoints})`,
+    };
+  }
+
+  return {
+    outcome: 'win',
+    shouldEliminate: false,
+  };
+}
+
+export function applyRaceResult(params: {
+  garage: GarageCar[];
+  eventProgress: EventProgress[];
+  raceLogs: RaceLogEntry[];
+  event: GameEvent;
+  garageCarId: string;
+  catalogCarName: string;
+  position: number;
+  aspecPoints: number;
+  dnf?: boolean;
+  championshipName?: string;
+  markEventCompleted?: boolean;
+  notes?: string;
+  rules: NuzlockeRules;
+  nowIso?: string;
+}): {
+  garage: GarageCar[];
+  eventProgress: EventProgress[];
+  raceLogs: RaceLogEntry[];
+  logEntry: RaceLogEntry;
+  eliminatedCar: boolean;
+} {
+  const now = params.nowIso ?? new Date().toISOString();
+  const targetCar = params.garage.find((c) => c.id === params.garageCarId);
+  if (!targetCar) {
+    throw new Error('Auto selezionata non trovata nel garage.');
+  }
+  if (targetCar.status !== 'alive') {
+    throw new Error('Impossibile registrare una gara con un’auto già eliminata o ritirata.');
+  }
+
+  const evaluation = evaluateRaceOutcome({
+    position: params.position,
+    aspecPoints: params.aspecPoints,
+    dnf: params.dnf,
+    rules: params.rules,
+  });
+
+  const nextGarage = params.garage.map((car) => {
+    if (car.id !== params.garageCarId) return car;
+    if (!evaluation.shouldEliminate) return car;
+    return {
+      ...car,
+      status: 'dead' as const,
+      eliminatedAt: now,
+      eliminationReason: `${params.event.name}: ${evaluation.eliminationReason ?? 'Eliminata'}`,
+    };
+  });
+
+  const existingProgress = params.eventProgress.find((p) => p.eventId === params.event.id);
+  const won = evaluation.outcome === 'win';
+  const shouldMarkComplete = params.markEventCompleted ?? won;
+
+  const updatedProgress: EventProgress = {
+    eventId: params.event.id,
+    completed: existingProgress?.completed || shouldMarkComplete,
+    bestPosition:
+      existingProgress?.bestPosition !== undefined
+        ? Math.min(existingProgress.bestPosition, params.position)
+        : params.position,
+    bestASpecPoints:
+      existingProgress?.bestASpecPoints !== undefined
+        ? Math.max(existingProgress.bestASpecPoints, params.aspecPoints)
+        : params.aspecPoints,
+    attempts: (existingProgress?.attempts ?? 0) + 1,
+    prizeClaimedCarId: existingProgress?.prizeClaimedCarId,
+    completedAt:
+      existingProgress?.completedAt ?? (shouldMarkComplete ? now : undefined),
+  };
+
+  const nextEventProgress = existingProgress
+    ? params.eventProgress.map((p) => (p.eventId === params.event.id ? updatedProgress : p))
+    : [...params.eventProgress, updatedProgress];
+
+  const logEntry: RaceLogEntry = {
+    id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    timestamp: now,
+    eventId: params.event.id,
+    eventName: params.event.name,
+    championshipName: params.championshipName || (params.event.isChampionship ? params.event.name : undefined),
+    garageCarId: params.garageCarId,
+    carLabel: targetCar.nickname ? `${targetCar.nickname} (${params.catalogCarName})` : params.catalogCarName,
+    position: params.position,
+    aspecPoints: params.aspecPoints,
+    isChampionship: params.event.isChampionship,
+    outcome: evaluation.outcome,
+    causedElimination: evaluation.shouldEliminate,
+    notes: params.notes,
+  };
+
+  return {
+    garage: nextGarage,
+    eventProgress: nextEventProgress,
+    raceLogs: [logEntry, ...params.raceLogs],
+    logEntry,
+    eliminatedCar: evaluation.shouldEliminate,
+  };
+}
