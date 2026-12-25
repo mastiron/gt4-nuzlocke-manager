@@ -118,8 +118,8 @@ function isOneOf<T extends string>(value: unknown, allowed: readonly T[]): value
 
 const VERIFICATION_STATUSES = ['verified', 'partial', 'unverified'] as const;
 const REGIONS = ['JP', 'EU', 'US', 'KR', 'AU', 'OTHER'] as const;
-const DRIVETRAINS = ['FF', 'FR', 'MR', 'RR', '4WD'] as const;
-const ASPIRATIONS = ['NA', 'Turbo', 'Supercharged', 'Electric', 'Hybrid'] as const;
+const DRIVETRAINS = ['FF', 'FR', 'MR', 'RR', '4WD', 'Unknown'] as const;
+const ASPIRATIONS = ['NA', 'Turbo', 'Supercharged', 'Electric', 'Hybrid', 'Unknown'] as const;
 const CAR_CLASSES = ['Normal', 'Tuner', 'Race', 'Concept', 'Classic'] as const;
 const TIRE_COMPOUNDS = [
   'N1_Economy',

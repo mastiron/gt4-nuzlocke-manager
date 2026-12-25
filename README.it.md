@@ -4,7 +4,7 @@
 
 Applicazione **offline-first Progressive Web App (PWA)** installabile su **Android, Windows e macOS** per gestire una Nuzlocke Challenge su **Gran Turismo 4 Spec II v1.10** con **Randomizer**.
 
-- **UX mobile-first**: layout con safe area (barra di stato/gesture non coprono i contenuti), navigazione inferiore su telefono, quadrati per casa automobilistica → card modelli con silhouette generiche (niente loghi/foto), categorie eventi con progresso, slot garage visivi, prossima gara in evidenza e tutorial iniziale (riapribile da Regole & Backup).
+- **UX mobile-first**: layout con safe area (barra di stato/gesture non coprono i contenuti), navigazione inferiore su telefono, quadrati per casa automobilistica con emblemi veri (Simple Icons, file CC0; marchi dei rispettivi proprietari) → card modelli, catalogo GT4 completo 700+ auto, categorie eventi con progresso, slot garage visivi, prossima gara in evidenza e tutorial iniziale (riapribile da Regole & Backup).
 
 ## Cosa include
 - **Patenti Starter B, A, IB, IA** (Bronzo) con selezione auto premio Randomizer direttamente dal catalogo.
@@ -49,13 +49,19 @@ L'app è disponibile in **inglese e italiano**: di default segue la **lingua del
 
 Ogni push su `main` esegue il workflow GitHub Actions **Build Android APK** (test → build web → sync Capacitor → APK debug): scarica l'artifact `gt4-spec-ii-nuzlocke-debug-apk` dalla run e installalo sul dispositivo. È una build debug per uso personale, non una release Play Store. In locale: `npm run build && npx cap sync android && cd android && ./gradlew assembleDebug`.
 
+### Aggiornare l'APK senza perdere i dati
+
+Le build CI hanno `versionCode` incrementale (`1000 + numero run`) e, una volta impostati i secret `DEBUG_KEYSTORE_BASE64` / `DEBUG_KEYSTORE_PASSWORD`, una **firma debug stabile**: ogni nuovo APK si installa **sopra** il precedente e i dati della run restano. Senza secret ogni runner firma con una chiave effimera diversa e Android rifiuta l'aggiornamento ("app non installata").
+
+> ⚠️ Migrazione una tantum: un APK installato da una build con chiave effimera non si aggiorna in place verso la firma stabile. Prima di disinstallarlo **esporta il backup** da Regole & Backup, disinstalla, installa l'APK con firma stabile e **reimporta il backup**. Da lì in poi gli aggiornamenti vanno sopra.
+
 ## Onestà sui dati: stime, punti A-Spec e dataset parziale
 
-GT4 non ha un rating "PP": i punti di difficoltà sono i **punti A-Spec** (1–200 a gara, ~60 con auto pari, ~100 se leggermente svantaggiata). La formula non è pubblica: il Race Engineer usa un modello empirico calibrato su osservazioni della community e mostra la stima con intervallo e confidenza, mai come numero esatto. Il dataset incluso è un **seed parziale** con stato di verifica per voce (`verified`/`partial`/`unverified`); CV/peso mancanti restano sconosciuti invece di essere inventati. Controlla sempre i punti mostrati dal gioco prima della partenza.
+GT4 non ha un rating "PP": i punti di difficoltà sono i **punti A-Spec** (1–200 a gara, ~60 con auto pari, ~100 se leggermente svantaggiata). La formula non è pubblica: il Race Engineer usa un modello empirico calibrato su osservazioni della community e mostra la stima con intervallo e confidenza, mai come numero esatto. Il catalogo copre il **parco GT4 completo (700+ auto, 80+ case)**: fatti casa/modello/anno trascritti dalla lista ufficiale GT4 (Giappone) pubblicata da GTPlanet, più voci curate (incluse le aggiunte Spec II v1.10) con specifiche verificate dove disponibili; stato di verifica per voce (`verified`/`partial`/`unverified`); CV/peso mancanti restano sconosciuti invece di essere inventati. Controlla sempre i punti mostrati dal gioco prima della partenza.
 
 ## Disclaimer
 
-Strumento fan-made non ufficiale: **non è affiliato, approvato o sponsorizzato da Polyphony Digital, Sony Interactive Entertainment o dal franchise Gran Turismo**. Gran Turismo è un marchio di Sony Interactive Entertainment Inc.
+Strumento fan-made non ufficiale: **non è affiliato, approvato o sponsorizzato da Polyphony Digital, Sony Interactive Entertainment o dal franchise Gran Turismo**. Gran Turismo è un marchio di Sony Interactive Entertainment Inc. Nomi ed emblemi delle case automobilistiche sono marchi dei rispettivi proprietari, mostrati solo per identificare ogni casa; i vettori degli emblemi provengono da Simple Icons (file CC0). Vedi [CREDITS.md](CREDITS.md).
 
 ## Fonti dati & verifica
 Vedi [ARCHITECTURE.md](./ARCHITECTURE.md). Nessun dato mancante viene inventato: per ottenere il dump completo di tutte le 700+ auto e i roster esatti dalla tua ISO GT4 Spec II v1.10, è possibile usare [Nenkai/GTSpecDB](https://github.com/Nenkai/GTSpecDB).

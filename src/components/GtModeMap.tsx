@@ -3,7 +3,7 @@ import { MapPin, Car, Award, Flag, Wrench, ScrollText, Image as ImageIcon } from
 import type { RunStats } from '../domain/stats';
 import { useI18n } from '../i18n';
 import type { CatalogCar, GameEvent, GarageCar } from '../domain/types';
-import { CarSilhouette } from './CarSilhouette';
+import { CarVisual } from './ManufacturerLogo';
 
 export type AppTab = 'map' | 'licenses' | 'garage' | 'events' | 'engineer' | 'log' | 'settings';
 
@@ -49,7 +49,7 @@ export function GtModeMap({ stats, maxAliveCars, garage = [], catalog = [], next
                 className={`garage-slot ${slotCar ? 'filled' : 'empty'}`}
                 onClick={() => onNavigate('garage')}
               >
-                {slotCat ? <CarSilhouette car={slotCat} /> : <span className="slot-empty-label">{t('home.slotEmpty')}</span>}
+                {slotCat ? <CarVisual car={slotCat} /> : <span className="slot-empty-label">{t('home.slotEmpty')}</span>}
                 <span className="slot-name">{slotCar ? (slotCar.nickname || slotCat?.name || '') : `${i + 1}`}</span>
               </button>
             );

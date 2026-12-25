@@ -17,7 +17,7 @@ Your run lives entirely on your device: no account, no backend, no tracking. Ins
 - **English / Italian UI** with automatic device-language detection (see below).
 - **Automated tests** with Vitest.
 
-- **Mobile-first UX**: safe-area aware layout (status/gesture bars never cover content), bottom navigation on phones, manufacturer tiles → model cards with generic body silhouettes (no logos/photos), event category tiles with progress, visual garage slots, next-race spotlight and a first-run tutorial (reopenable from Rules & Backup).
+- **Mobile-first UX**: safe-area aware layout (status/gesture bars never cover content), bottom navigation on phones, manufacturer tiles with real make emblems (Simple Icons, CC0 icon files; trademarks belong to their owners) → model cards, full 700+ car GT4 catalog, event category tiles with progress, visual garage slots, next-race spotlight and a first-run tutorial (reopenable from Rules & Backup).
 
 ## Languages
 
@@ -39,6 +39,19 @@ After deploying to HTTPS (e.g. GitHub Pages, Netlify, Vercel) or running locally
 ### Android APK
 
 Every push to `main` runs the **Build Android APK** GitHub Actions workflow (tests → web build → Capacitor sync → debug APK). Download the `gt4-spec-ii-nuzlocke-debug-apk` artifact from the workflow run and install it on your device (you may need to allow installs from your browser/files app). It is a debug-signed build for personal use, not a Play Store release.
+
+### Updating the APK without losing your data
+
+CI builds carry an incremental `versionCode` (`1000 + run number`) and, once the
+`DEBUG_KEYSTORE_BASE64` / `DEBUG_KEYSTORE_PASSWORD` repository secrets are set, a
+**stable debug signature**, so each new APK installs **over** the previous one and
+your run data (IndexedDB) is kept. Without those secrets every CI runner signs with
+a fresh ephemeral key and Android refuses the update ("app not installed").
+
+> ⚠️ One-time migration: an APK installed from an ephemeral-key build cannot be
+> updated in place to a stable-signed build. Before uninstalling it, **export your
+> backup** from Rules & Backup, uninstall, install the stable-signed APK, then
+> **import the backup**. From then on, updates install over the top.
 
 To build it yourself:
 
@@ -73,7 +86,7 @@ The app loads it automatically on the **GT Mode** tab.
 
 This project does not invent game data:
 
-- Every catalog car and event carries a `verificationStatus` (`verified`, `partial`, `unverified`). The bundled dataset is a **partial seed**, not the full 700+ car list, and many opponent fields are typical averages, not extracted rosters. For a full dump from your own GT4 Spec II v1.10 ISO, see [Nenkai/GTSpecDB](https://github.com/Nenkai/GTSpecDB).
+- Every catalog car and event carries a `verificationStatus` (`verified`, `partial`, `unverified`). The catalog now covers the **full GT4 roster (700+ cars across 80+ makes)**: make/model/year facts transcribed from the official GT4 (Japan) car list published by GTPlanet, plus curated entries (incl. Spec II v1.10 additions) with verified specs where available. Roster entries have unknown HP/weight until verified, and many opponent fields are typical averages, not extracted rosters. For a full dump from your own GT4 Spec II v1.10 ISO, see [Nenkai/GTSpecDB](https://github.com/Nenkai/GTSpecDB).
 - GT4 has no "PP" rating; difficulty points are **A-Spec points** (1–200 per race, ~60 for an evenly matched car, ~100 when slightly outmatched). Polyphony never published the formula, so the Race Engineer uses an empirical model calibrated on community observations (power, weight as an independent factor, front tires, wing downforce; nitrous, suspension and transmission do not affect A-Spec points). Treat the output as an **estimate with a range**, and always check the points shown by the game before the start.
 - Missing HP/weight values stay `null` ("unknown") instead of being guessed; enter the real specs from the game in the garage setup to enable estimates. After tuning a car in game, update its current HP/weight in the app — upgrades do not change the numbers automatically.
 
@@ -81,4 +94,4 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for technical details and data sources.
 
 ## Disclaimer
 
-This is an unofficial fan-made tool. It is **not affiliated with, endorsed by, or sponsored by Polyphony Digital, Sony Interactive Entertainment, or the Gran Turismo franchise**. Gran Turismo is a trademark of Sony Interactive Entertainment Inc. Game data shown in the app is used for personal, informational purposes; all rights belong to their respective owners.
+This is an unofficial fan-made tool. It is **not affiliated with, endorsed by, or sponsored by Polyphony Digital, Sony Interactive Entertainment, or the Gran Turismo franchise**. Gran Turismo is a trademark of Sony Interactive Entertainment Inc. Game data shown in the app is used for personal, informational purposes; all rights belong to their respective owners. Manufacturer names and emblems are trademarks of their respective owners and are shown only to identify each make; emblem vectors come from Simple Icons (CC0 icon files). See [CREDITS.md](CREDITS.md).

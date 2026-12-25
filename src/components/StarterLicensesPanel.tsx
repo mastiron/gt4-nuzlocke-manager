@@ -5,7 +5,7 @@ import { useI18n, type MessageKey } from '../i18n';
 import { localizeLicense } from '../i18n/dataNotes';
 import { QuickAddCatalogCar } from './QuickAddCatalogCar';
 import { CarPicker } from './CarPicker';
-import { CarSilhouette } from './CarSilhouette';
+import { CarVisual } from './ManufacturerLogo';
 import type {
   CatalogCar,
   GarageCar,
@@ -113,7 +113,7 @@ export function StarterLicensesPanel({
 
               {assignedCar && assignedCatalog ? (
                 <div>
-                  <CarSilhouette car={assignedCatalog} className="car-silhouette card-visual" />
+                  <CarVisual car={assignedCatalog} className="car-visual card-visual" />
                   <div className="alert success" style={{ marginBottom: 0 }}>
                   <strong>{t('licenses.assignedCar')}</strong> {assignedCar.nickname ? `${assignedCar.nickname} (${assignedCatalog.name})` : assignedCatalog.name}
                   {' · '}

@@ -4,7 +4,7 @@ import { getTireLabel } from '../domain/raceEngineer';
 import { useI18n, type MessageKey } from '../i18n';
 import { QuickAddCatalogCar } from './QuickAddCatalogCar';
 import { CarPicker } from './CarPicker';
-import { CarSilhouette } from './CarSilhouette';
+import { CarVisual } from './ManufacturerLogo';
 import type {
   CarAcquisitionSource,
   CatalogCar,
@@ -197,7 +197,7 @@ export function GaragePanel({
             const slotCat = slotCar ? catalog.find((c) => c.id === slotCar.catalogCarId) : undefined;
             return (
               <div key={i} className={`garage-slot ${slotCar ? 'filled' : 'empty'}`}>
-                {slotCat ? <CarSilhouette car={slotCat} /> : <span className="slot-empty-label">{t('home.slotEmpty')}</span>}
+                {slotCat ? <CarVisual car={slotCat} /> : <span className="slot-empty-label">{t('home.slotEmpty')}</span>}
                 <span className="slot-name">{slotCar ? (slotCar.nickname || slotCat?.name || '') : `${i + 1}`}</span>
               </div>
             );
@@ -228,7 +228,7 @@ export function GaragePanel({
 
               return (
                 <div key={car.id} className="car-card">
-                  <CarSilhouette car={cat} className="car-silhouette card-visual" />
+                  <CarVisual car={cat} className="car-visual card-visual" />
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                     <div>
                       <h3 className="car-title">{car.nickname ? `${car.nickname} — ${cat.name}` : cat.name}</h3>
@@ -245,8 +245,10 @@ export function GaragePanel({
                       {t(VERIFICATION_KEYS[cat.verificationStatus])}
                     </span>
                     <span className="tag">{cat.region}</span>
-                    <span className="tag">{car.upgrades.awdSwapSpecII ? '4WD (Swap)' : cat.drivetrain}</span>
-                    <span className="tag">{cat.aspiration}</span>
+                    {(car.upgrades.awdSwapSpecII || cat.drivetrain !== 'Unknown') && (
+                      <span className="tag">{car.upgrades.awdSwapSpecII ? '4WD (Swap)' : cat.drivetrain}</span>
+                    )}
+                    {cat.aspiration !== 'Unknown' && <span className="tag">{cat.aspiration}</span>}
                     <span className="tag">{cat.carClass}</span>
                     {cat.isSpecIINewV110 && <span className="tag gold">{t('garage.newV110')}</span>}
                   </div>
@@ -450,7 +452,7 @@ export function GaragePanel({
               const cat = catalog.find((c) => c.id === car.catalogCarId);
               return (
                 <div key={car.id} className={`car-card ${car.status}`}>
-                  {cat && <CarSilhouette car={cat} className="car-silhouette card-visual" />}
+                  {cat && <CarVisual car={cat} className="car-visual card-visual" />}
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                     <h3 className="car-title">{car.nickname || cat?.name || car.catalogCarId}</h3>
                     <span className={`pill ${car.status === 'dead' ? 'bad' : ''}`}>

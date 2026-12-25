@@ -2,9 +2,9 @@ export type VerificationStatus = 'verified' | 'partial' | 'unverified';
 
 export type Region = 'JP' | 'EU' | 'US' | 'KR' | 'AU' | 'OTHER';
 
-export type Drivetrain = 'FF' | 'FR' | 'MR' | 'RR' | '4WD';
+export type Drivetrain = 'FF' | 'FR' | 'MR' | 'RR' | '4WD' | 'Unknown';
 
-export type Aspiration = 'NA' | 'Turbo' | 'Supercharged' | 'Electric' | 'Hybrid';
+export type Aspiration = 'NA' | 'Turbo' | 'Supercharged' | 'Electric' | 'Hybrid' | 'Unknown';
 
 export type CarClass = 'Normal' | 'Tuner' | 'Race' | 'Concept' | 'Classic';
 

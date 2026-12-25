@@ -156,7 +156,7 @@ export function analyzeCarForEvent(params: {
     });
   }
 
-  if (reg.allowedDrivetrains && !reg.allowedDrivetrains.includes(effectiveDrivetrain)) {
+  if (reg.allowedDrivetrains && effectiveDrivetrain !== 'Unknown' && !reg.allowedDrivetrains.includes(effectiveDrivetrain)) {
     issues.push({
       code: 'DRIVETRAIN_MISMATCH',
       severity: 'error',
@@ -167,7 +167,7 @@ export function analyzeCarForEvent(params: {
     });
   }
 
-  if (reg.allowedAspirations && !reg.allowedAspirations.includes(catalogCar.aspiration)) {
+  if (reg.allowedAspirations && catalogCar.aspiration !== 'Unknown' && !reg.allowedAspirations.includes(catalogCar.aspiration)) {
     issues.push({
       code: 'ASPIRATION_MISMATCH',
       severity: 'error',

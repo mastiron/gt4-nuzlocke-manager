@@ -25,6 +25,31 @@ describe('Integrità dataset GT4 Spec II v1.10', () => {
     expect(escudo?.verificationStatus).toBe('verified');
   });
 
+  it('copre il parco auto GT4 completo (700+ auto, case principali piene)', () => {
+    expect(CATALOG_CARS.length).toBeGreaterThanOrEqual(720);
+    const byMake = new Map<string, number>();
+    for (const c of CATALOG_CARS) byMake.set(c.manufacturer, (byMake.get(c.manufacturer) ?? 0) + 1);
+    expect(byMake.size).toBeGreaterThanOrEqual(75);
+    expect(byMake.get('Toyota')).toBeGreaterThanOrEqual(65);
+    expect(byMake.get('Nissan')).toBeGreaterThanOrEqual(100);
+    expect(byMake.get('Honda')).toBeGreaterThanOrEqual(75);
+    expect(byMake.get('Mazda')).toBeGreaterThanOrEqual(48);
+    expect(byMake.get('Mitsubishi')).toBeGreaterThanOrEqual(50);
+    expect(byMake.get('Subaru')).toBeGreaterThanOrEqual(28);
+    expect(byMake.get('Suzuki')).toBeGreaterThanOrEqual(11);
+    expect(byMake.get('Daihatsu')).toBeGreaterThanOrEqual(12);
+  });
+
+  it('nessun duplicato nome+casa+anno e specifiche mai inventate nel roster espanso', () => {
+    const keys = CATALOG_CARS.map((c) => `${c.manufacturer}|${c.name}|${c.year}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const c of CATALOG_CARS.filter((x) => x.id.startsWith('gt4-'))) {
+      expect(c.baseHp).toBeNull();
+      expect(c.baseWeightKg).toBeNull();
+      expect(c.verificationStatus).toBe('partial');
+    }
+  });
+
   it('contiene ID univoci e verificationStatus valido per tutti gli eventi', () => {
     const ids = GAME_EVENTS.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);

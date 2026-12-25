@@ -3,7 +3,7 @@ import { ArrowLeft, Check, Search } from 'lucide-react';
 import { useI18n, type MessageKey } from '../i18n';
 import { groupCarsByManufacturer } from '../domain/carVisual';
 import type { CatalogCar, VerificationStatus } from '../domain/types';
-import { CarSilhouette } from './CarSilhouette';
+import { CarVisual, ManufacturerLogo } from './ManufacturerLogo';
 
 const VERIFICATION_KEYS: Record<VerificationStatus, MessageKey> = {
   verified: 'common.verified',
@@ -19,9 +19,9 @@ interface CarPickerProps {
 
 /**
  * Two-level car picker, dealership style: manufacturer tiles first
- * (generated initials + colour, no logos), then that make's models as
- * cards with a generic body silhouette. Typing in search jumps straight
- * to matching models across all makes.
+ * (real make emblems via Simple Icons where available, typographic
+ * badge otherwise), then that make's models as typographic cards.
+ * Typing in search jumps straight to matching models across all makes.
  */
 export function CarPicker({ catalog, selectedId, onSelect }: CarPickerProps) {
   const { t } = useI18n();
@@ -97,7 +97,7 @@ export function CarPicker({ catalog, selectedId, onSelect }: CarPickerProps) {
                 onClick={() => setMake(g.manufacturer)}
                 aria-label={t('picker.makeAria', { make: g.manufacturer, count: g.cars.length })}
               >
-                <span className="make-badge" aria-hidden="true">{g.initials}</span>
+                <ManufacturerLogo manufacturer={g.manufacturer} size={48} />
                 <span className="make-name">{g.manufacturer}</span>
                 <span className="make-count">
                   {t('picker.modelsCount', { count: g.cars.length })}
@@ -137,11 +137,11 @@ export function CarPicker({ catalog, selectedId, onSelect }: CarPickerProps) {
                   onClick={() => onSelect(c.id)}
                   aria-pressed={c.id === selectedId}
                 >
-                  <CarSilhouette car={c} />
+                  <CarVisual car={c} />
                   <span className="model-name">{c.name}</span>
                   <span className="model-specs">{specsLabel(c)}</span>
                   <span className="tag-row">
-                    <span className="tag">{c.drivetrain}</span>
+                    {c.drivetrain !== 'Unknown' && <span className="tag">{c.drivetrain}</span>}
                     <span className="tag">{c.region}</span>
                     <span className="tag">{c.carClass}</span>
                     <span className={`tag ${c.verificationStatus}`}>

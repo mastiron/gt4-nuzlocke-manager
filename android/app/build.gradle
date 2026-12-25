@@ -13,8 +13,11 @@ android {
     defaultConfig {
         applicationId "it.gt4specii.nuzlocke"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI passes VERSION_CODE=1000+github.run_number and
+        // VERSION_NAME=1.0.<run_number> so every APK is a valid update
+        // over the previous one. Local builds keep the defaults.
+        versionCode (System.getenv('VERSION_CODE') ?: '1') as int
+        versionName System.getenv('VERSION_NAME') ?: '1.0'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,7 +25,27 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // Stable debug signing: CI decodes the DEBUG_KEYSTORE_BASE64
+        // secret to a PKCS12 keystore and passes its path/password via
+        // env. Without the secret, Gradle falls back to the ephemeral
+        // per-machine debug key (updates over previous installs fail).
+        if (System.getenv('DEBUG_KEYSTORE_PATH')) {
+            debug {
+                storeFile file(System.getenv('DEBUG_KEYSTORE_PATH'))
+                storePassword System.getenv('DEBUG_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('DEBUG_KEY_ALIAS') ?: 'androiddebugkey'
+                keyPassword System.getenv('DEBUG_KEYSTORE_PASSWORD')
+                storeType 'PKCS12'
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (System.getenv('DEBUG_KEYSTORE_PATH')) {
+                signingConfig signingConfigs.debug
+            }
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

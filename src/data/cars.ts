@@ -1,11 +1,12 @@
 import type { CatalogCar } from '../domain/types';
+import { EXPANDED_CARS } from './carsExpanded';
 
 /**
  * Catalogo iniziale GT4 Spec II v1.10.
  * REGOLA: Nessun dato mancante viene inventato. Dove CV/peso non sono estratti direttamente
  * da GTSpecDB.Sqlite, usiamo null oppure valori indicativi contrassegnati come 'partial'.
  */
-export const CATALOG_CARS: CatalogCar[] = [
+const CURATED_CARS: CatalogCar[] = [
   // === Nuove auto ufficialmente introdotte in GT4 Spec II v1.10 ===
   {
     id: 'spec2-eclipse-spyder-03',
@@ -1053,3 +1054,11 @@ export const CATALOG_CARS: CatalogCar[] = [
     sourceNote: 'Prototipo storico presente in GT4.',
   },
 ];
+
+
+/**
+ * Full catalog: curated entries (verified specs where available, incl.
+ * Spec II v1.10 additions) plus the complete GT4 roster from
+ * carsExpanded.ts (factual make/model/year; specs null until verified).
+ */
+export const CATALOG_CARS: CatalogCar[] = [...CURATED_CARS, ...EXPANDED_CARS];
