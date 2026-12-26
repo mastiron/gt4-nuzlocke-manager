@@ -111,7 +111,7 @@ export function EventsPanel({
             return (
               <li key={i} className="event-race-row">
                 <span className="event-race-outline">
-                  {track ? <TrackOutline trackId={race.trackId} size={72} /> : <Flag size={28} aria-hidden="true" />}
+                  {track ? <TrackOutline trackId={race.trackId} size={96} /> : <Flag size={28} aria-hidden="true" />}
                 </span>
                 <span className="event-race-info">
                   <strong>

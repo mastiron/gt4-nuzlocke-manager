@@ -6,6 +6,15 @@ functional release). Android `versionCode` is monotonic:
 `1000 + GitHub Actions run number` (android/app/build.gradle), never
 reused or lowered once published, as Play Store requires.
 
+## 1.4.1 - 2026-12-26
+- Track outline quality: detailed smooth SVG paths (14+ points each,
+  Catmull-Rom curves) for all 44 circuits, whole outline visible with
+  margin on covers (no slice cropping), larger race-row outlines,
+  readable cover scrim.
+- Logo audit re-checked: real emblems from Simple Icons (CC0) where a
+  freely licensed vector exists; remaining makes keep the uniform
+  typographic badge (no unlicensed logo downloads).
+
 ## 1.4.0 - 2026-12-26
 - Real GT4 circuit outlines on event covers and race rows (factual
   layout geometry redrawn as vector; no abstract seeded lines).

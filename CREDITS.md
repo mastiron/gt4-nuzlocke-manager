@@ -80,3 +80,11 @@ Daihatsu, Jaguar, Lancia, Lotus, Mercedes-Benz, Pagani, TVR and the
 tuners) have no freely licensed vector in Simple Icons — several car
 brands were removed from that library over trademark policy — so they
 use a uniform round typographic badge rather than a copied logo.
+
+Real-world circuit layout shapes (Laguna Seca, Suzuka, Fuji, Tsukuba,
+Motegi, Sarthe, Nürburgring, Côte d'Azur/Monaco and others) are factual
+geometry also published in freely licensed Wikimedia Commons track-map
+SVGs (CC BY / CC BY-SA / public domain, per-file licences on Commons);
+this app redraws the factual shape as its own smooth vector path and
+does not embed Commons or Polyphony artwork files. Fictional GT layouts
+follow community track maps as factual shapes.

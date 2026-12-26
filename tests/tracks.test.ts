@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TRACKS, EVENT_RACES, racesForEvent, firstTrackForEvent } from '../src/data/tracks';
+import { TRACKS, EVENT_RACES, racesForEvent, firstTrackForEvent, trackPath } from '../src/data/tracks';
 import { hasManufacturerLogo } from '../src/components/ManufacturerLogo';
 
 describe('real track outlines', () => {
@@ -25,6 +25,15 @@ describe('real track outlines', () => {
   });
   it('all referenced tracks exist', () => {
     for (const races of Object.values(EVENT_RACES)) for (const r of races) expect(TRACKS[r.trackId]).toBeTruthy();
+  });
+  it('outlines are detailed smooth paths, not crude polygons', () => {
+    for (const t of Object.values(TRACKS)) {
+      expect(t.points.trim().split(/\s+/).length).toBeGreaterThanOrEqual(14);
+      const d = trackPath(t.points);
+      expect(d.startsWith('M ')).toBe(true);
+      expect(d).toContain(' C ');
+      expect(d.endsWith(' Z')).toBe(true);
+    }
   });
   it('McLaren logo available, Alfa Romeo badge fallback', () => {
     expect(hasManufacturerLogo('McLaren')).toBe(true);

@@ -1,6 +1,6 @@
 import { Droplets, Mountain, Route, Snowflake, Trophy } from 'lucide-react';
 import type { EventCategory, GameEvent } from '../domain/types';
-import { firstTrackForEvent, TRACKS } from '../data/tracks';
+import { firstTrackForEvent, TRACKS, trackPath } from '../data/tracks';
 
 /**
  * Event covers with the REAL circuit outline of the event's first race
@@ -41,8 +41,8 @@ export function TrackOutline({ trackId, size = 64, stroke = 'currentColor' }: { 
   const track = TRACKS[trackId];
   if (!track) return null;
   return (
-    <svg width={size} height={Math.round(size * 0.7)} viewBox="0 0 120 84" role="img" aria-label={track.name}>
-      <polygon points={track.points} fill="rgba(127,127,127,0.18)" stroke={stroke} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
+    <svg width={size} height={Math.round(size * 0.7)} viewBox="-8 -8 136 100" role="img" aria-label={track.name}>
+      <path d={trackPath(track.points)} fill="rgba(127,127,127,0.14)" stroke={stroke} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
 }
@@ -71,16 +71,16 @@ export function EventCover({
       style={{ background: bg }}
       aria-hidden="true"
     >
-      <svg className="event-cover-art" viewBox="0 0 120 84" preserveAspectRatio="xMidYMid slice">
+      <svg className="event-cover-art" viewBox="-6 -16 132 96" preserveAspectRatio="xMidYMid meet">
         <defs>
           <pattern id={`stripes-${event.id}`} width="14" height="14" patternTransform="rotate(35)" patternUnits="userSpaceOnUse">
             <rect width="14" height="14" fill="transparent" />
             <rect width="5" height="14" fill="rgba(255,255,255,0.06)" />
           </pattern>
         </defs>
-        <rect width="120" height="84" fill={`url(#stripes-${event.id})`} />
+        <rect x="-6" y="-16" width="132" height="96" fill={`url(#stripes-${event.id})`} />
         {track ? (
-          <polygon points={track.points} fill="rgba(0,0,0,0.35)" stroke={accent} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+          <path d={trackPath(track.points)} fill="rgba(0,0,0,0.28)" stroke={accent} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
         ) : null}
       </svg>
       <span className="event-cover-top">
@@ -111,10 +111,10 @@ export function CategoryCover({
   const { bg, accent } = categoryColor(category);
   return (
     <span className="event-cover category-cover" style={{ background: bg }} aria-hidden="true">
-      <svg className="event-cover-art" viewBox="0 0 120 84" preserveAspectRatio="xMidYMid slice">
+      <svg className="event-cover-art" viewBox="0 0 120 84" preserveAspectRatio="xMidYMid meet">
         {CATEGORY_TRACKS[category]?.map((id, i) => (
           <g key={id} transform={`translate(${-28 + i * 28} ${i % 2 ? 6 : -4}) scale(0.62)`} opacity={0.55 + i * 0.2}>
-            <polygon points={TRACKS[id].points} fill="none" stroke={accent} strokeWidth="4" strokeLinejoin="round" />
+            <path d={trackPath(TRACKS[id].points)} fill="none" stroke={accent} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
           </g>
         ))}
       </svg>

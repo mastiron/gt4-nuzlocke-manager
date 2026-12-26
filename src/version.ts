@@ -8,5 +8,5 @@
  *   previous one and Play Store ordering is guaranteed. Never reuse or
  *   lower a versionCode once published.
  */
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.4.1';
 export const APP_BUILD_LABEL = `v${APP_VERSION}`;
