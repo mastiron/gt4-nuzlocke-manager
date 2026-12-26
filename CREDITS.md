@@ -34,3 +34,17 @@ the public community Gran Turismo 4 car list by Paul Schuurmans
 (https://home.hccnet.nl/paul.schuurmans/gt/gt4.html). Only technical facts
 are used; weight in kg is derived as round(BHP x kg/BHP). Values are
 vanilla GT4 and may differ from Spec II on retouched cars.
+
+Setup starting points in the upgrade advisor are synthesised from GTPlanet
+community tuning guides (principles only, no text copied):
+- Suspension tuning explained from an expert:
+  https://www.gtplanet.net/forum/threads/suspension-tuning-explained-from-an-expert.61743/
+- The Keys to a fast/fun FF:
+  https://www.gtplanet.net/forum/threads/the-keys-to-a-fast-fun-ff-huge-update-posts-45-48.94432/page-2
+- A method of tuning a car from scratch:
+  https://www.gtplanet.net/forum/threads/a-method-of-tuning-a-car-from-scratch.127310/
+Upgrade effect ranges are estimates, not exact per-car GT4 values.
+
+Reference version for dataset, events, surfaces and upgrade advice:
+Gran Turismo 4 Spec II v1.10, US release (SCUS), as played by the owner.
+Vanilla community figures may differ from US Spec II on retouched cars/events.

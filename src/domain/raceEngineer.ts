@@ -90,7 +90,7 @@ export function getEffectiveWeightKg(garageCar: GarageCar, catalogCar: CatalogCa
  * pneumatici posteriori non entrano nel calcolo. Per questo l'analisi
  * espone anche un intervallo (estimatedASpecRange), non solo il punto.
  */
-function estimateASpecScore(params: {
+export function estimateASpecScore(params: {
   playerHp: number;
   playerWeightKg: number;
   playerFrontTire: TireCompound;

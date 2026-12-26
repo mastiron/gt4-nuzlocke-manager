@@ -413,3 +413,10 @@ button.garage-slot { cursor: pointer; }
   .panel { min-width: 0; }
   .car-title, .next-race-name { overflow-wrap: anywhere; }
 }
+.upgrade-plan { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.upgrade-plan li { padding: 10px 12px; background: var(--md-surface-container); border-radius: var(--radius-md); }
+.upgrade-plan li.below-target { background: var(--md-error-container); color: var(--md-on-error-container); }
+.upgrade-step-name { display: block; font-weight: 500; }
+.upgrade-step-projection { display: block; font-size: .875rem; color: var(--md-on-surface-variant); font-variant-numeric: tabular-nums; }
+.upgrade-plan li.below-target .upgrade-step-projection { color: inherit; }
+.upgrade-warning { display: block; font-size: .875rem; font-weight: 700; margin-top: 4px; }

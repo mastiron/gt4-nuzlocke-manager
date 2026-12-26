@@ -6,6 +6,7 @@ import {
   recommendEventsForGarage,
 } from '../domain/raceEngineer';
 import { useI18n, type MessageKey } from '../i18n';
+import { adviseUpgrades } from '../domain/upgradeAdvisor';
 import type {
   CatalogCar,
   EventProgress,
@@ -104,6 +105,16 @@ export function RaceEngineerPanel({
   const idealRecs = recommendations.filter((r) => r.bucket === 'ideal_100').slice(0, 12);
   const tunableRecs = recommendations.filter((r) => r.bucket === 'tunable_close').slice(0, 8);
   const overpoweredCount = recommendations.filter((r) => r.bucket === 'overpowered').length;
+
+  const upgradeAdvice = useMemo(() => {
+    if (!activeCar || !activeCatalogCar || !activeEvent) return null;
+    return adviseUpgrades({
+      garageCar: activeCar,
+      catalogCar: activeCatalogCar,
+      event: activeEvent,
+      targetASpecPoints: rules.minASpecPoints,
+    });
+  }, [activeCar, activeCatalogCar, activeEvent, rules.minASpecPoints]);
 
   const analysis = useMemo(() => {
     if (!activeCar || !activeCatalogCar || !activeEvent) return null;
@@ -393,6 +404,89 @@ export function RaceEngineerPanel({
                   </div>
                 ))}
               </div>
+
+              {upgradeAdvice && (
+                <div style={{ marginTop: 18 }}>
+                  <h3 className="panel-title" style={{ fontSize: '0.95rem', marginBottom: 8 }}>
+                    <Wrench size={16} color="var(--md-primary)" /> {t('upgrade.title')}
+                  </h3>
+                  <div
+                    className={`alert ${
+                      upgradeAdvice.verdict === 'competitive'
+                        ? 'success'
+                        : upgradeAdvice.verdict === 'not-competitive'
+                          ? 'error'
+                          : 'warning'
+                    }`}
+                  >
+                    {t(
+                      upgradeAdvice.verdict === 'competitive'
+                        ? 'upgrade.verdictCompetitive'
+                        : upgradeAdvice.verdict === 'borderline'
+                          ? 'upgrade.verdictBorderline'
+                          : upgradeAdvice.verdict === 'not-competitive'
+                            ? 'upgrade.verdictNotCompetitive'
+                            : 'upgrade.verdictUnknown',
+                    )}
+                    {upgradeAdvice.playerKgPerHp !== null &&
+                      upgradeAdvice.opponentKgPerHp !== null && (
+                        <div>
+                          {t('upgrade.paceLine', {
+                            player: upgradeAdvice.playerKgPerHp,
+                            opponent: upgradeAdvice.opponentKgPerHp,
+                          })}
+                        </div>
+                      )}
+                  </div>
+
+                  <div className="muted" style={{ fontWeight: 700, marginBottom: 8 }}>
+                    {t('upgrade.planTitle')}
+                  </div>
+                  <ol className="upgrade-plan">
+                    {upgradeAdvice.steps.map((step, idx) => (
+                      <li key={step.code} className={step.dropsBelowTarget ? 'below-target' : ''}>
+                        <span className="upgrade-step-name">
+                          {t(`upgrade.step.${step.code}` as MessageKey)}
+                          {step.lapTimeOnly && (
+                            <span className="muted"> ({t('upgrade.lapTimeOnly')})</span>
+                          )}
+                        </span>
+                        <span className="upgrade-step-projection">
+                          {t('upgrade.projected', {
+                            hp: step.projectedHp,
+                            kg: step.projectedWeightKg,
+                            points: step.projectedASpec ?? t('common.na'),
+                          })}
+                        </span>
+                        {idx === upgradeAdvice.belowTargetFromStep && (
+                          <span className="upgrade-warning">
+                            {t('upgrade.belowTarget', { target: rules.minASpecPoints })}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+
+                  <div className="muted" style={{ fontWeight: 700, margin: '14px 0 8px' }}>
+                    {t('upgrade.setupTitle')}
+                  </div>
+                  <div className="table-wrap">
+                    <table>
+                      <tbody>
+                        {upgradeAdvice.setup.map((row) => (
+                          <tr key={row.code}>
+                            <th scope="row">{t(`setup.${row.code}` as MessageKey)}</th>
+                            <td>{row.value}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="muted" style={{ fontSize: '0.8rem' }}>
+                    {t('upgrade.disclaimer')}
+                  </p>
+                </div>
+              )}
             </>
           )}
         </>
