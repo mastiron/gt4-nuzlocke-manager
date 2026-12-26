@@ -9,6 +9,7 @@ import {
   DATASET_SOURCE_NOTES_EN,
 } from '../i18n/dataNotes';
 import type { BackupPayload, NuzlockeRules } from '../domain/types';
+import { APP_BUILD_LABEL } from '../version';
 
 interface SettingsBackupPanelProps {
   rules: NuzlockeRules;
@@ -16,7 +17,7 @@ interface SettingsBackupPanelProps {
   storagePersisted: boolean | null;
   onUpdateRules: (next: NuzlockeRules) => void;
   onExportBackup: () => Promise<{ ok: boolean; error?: string; message?: string }>;
-  onImportBackup: (payload: BackupPayload) => Promise<{ ok: boolean; error?: string }>;
+  onImportBackup: (payload: BackupPayload, options?: { exportSafetyBackup?: boolean }) => Promise<{ ok: boolean; error?: string }>;
   onResetRun: (options: { includeCustomCatalog: boolean }) => Promise<{
     ok: boolean;
     error?: string;
@@ -47,6 +48,8 @@ export function SettingsBackupPanel({
   const [pendingImport, setPendingImport] = useState<BackupPayload | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [resetCustomCatalog, setResetCustomCatalog] = useState(true);
+  // Safety export before import is opt-in only (default off).
+  const [exportSafetyBackup, setExportSafetyBackup] = useState(false);
 
   async function handleExport() {
     setBusy(true);
@@ -80,7 +83,7 @@ export function SettingsBackupPanel({
     if (!pendingImport) return;
     setBusy(true);
     try {
-      const res = await onImportBackup(pendingImport);
+      const res = await onImportBackup(pendingImport, { exportSafetyBackup });
       if (res.ok) {
         setPendingImport(null);
         setStatus({
@@ -248,6 +251,12 @@ export function SettingsBackupPanel({
           .
         </p>
 
+        <p className="muted"><strong>{t('settings.appVersion', { version: APP_BUILD_LABEL })}</strong></p>
+        <label className="checkbox-inline" style={{ display: 'flex', marginBottom: 10 }}>
+          <input type="checkbox" checked={exportSafetyBackup}
+            onChange={(e) => setExportSafetyBackup(e.target.checked)} />
+          {t('settings.safetyExportToggle')}
+        </label>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button type="button" className="btn primary" disabled={busy} onClick={handleExport}>
             <Download size={16} /> {t('settings.exportButton')}

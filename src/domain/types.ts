@@ -130,13 +130,23 @@ export interface CarUpgrades {
   suspension: boolean; // Does not affect A-Spec points
   // Installed parts (optional for backward-compatible backups).
   intake?: boolean;
-  turboStage?: 0 | 1 | 2 | 3 | 4;
+  turboStage?: 0 | 1 | 2 | 3 | 4 | 5;
   supercharger?: boolean;
   intercooler?: 'stock' | 'sports' | 'racing';
   brakes?: boolean;
   lsd?: 'stock' | '1way' | '1.5way' | '2way' | 'full';
   clutchStage?: 0 | 1 | 2 | 3;
   flywheelStage?: 0 | 1 | 2 | 3;
+  suspensionLevel?: 'stock' | 'sports' | 'semi' | 'full';
+  transmissionLevel?: 'stock' | 'close' | 'superClose' | 'full';
+  brakeController?: boolean;
+  carbonDriveshaft?: boolean;
+  portPolish?: boolean;
+  engineBalancing?: boolean;
+  displacementUp?: boolean;
+  rollCage?: boolean;
+  rigidity?: boolean;
+  vcdController?: boolean;
 }
 
 export type GarageCarStatus = 'alive' | 'dead' | 'retired';

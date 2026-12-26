@@ -43,6 +43,7 @@ const TURBO_STAGE: Record<number, [number, number]> = {
   2: [1.28, 1.42],
   3: [1.42, 1.6],
   4: [1.6, 1.85],
+  5: [1.6, 1.85],
 };
 const EXHAUST: Record<string, [number, number]> = {
   sports: [1.01, 1.03],
@@ -84,7 +85,15 @@ export function partMultipliers(car: GarageCar): {
     weight = mul(weight, WEIGHT_STAGE[u.weightReductionStage]);
     codes.push(`weight${u.weightReductionStage}`);
   }
+  if (u.portPolish) { hp = mul(hp, [1.01, 1.03]); codes.push('portPolish'); }
+  if (u.engineBalancing) { hp = mul(hp, [1.01, 1.02]); codes.push('engineBalancing'); }
+  if (u.displacementUp) { hp = mul(hp, [1.03, 1.08]); codes.push('displacementUp'); }
   if (u.brakes) codes.push('brakes');
+  if (u.brakeController) codes.push('brakeController');
+  if (u.carbonDriveshaft) codes.push('carbonDriveshaft');
+  if (u.rollCage) codes.push('rollCage');
+  if (u.rigidity) codes.push('rigidity');
+  if (u.vcdController) codes.push('vcd');
   if (u.suspension) codes.push('suspension');
   if (u.customTransmission) codes.push('transmission');
   if (u.lsd && u.lsd !== 'stock') codes.push(`lsd-${u.lsd}`);

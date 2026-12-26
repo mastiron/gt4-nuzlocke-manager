@@ -168,3 +168,34 @@ describe('Backup & Restore JSON', () => {
     expect(Number.isNaN(Date.parse(summary.exportedAt))).toBe(false);
   });
 });
+
+describe('old-format backup import (Loris team shape)', () => {
+  it('backfills missing parts fields for 4 cars and 4/4 licenses', () => {
+    const payload = validPayload();
+    const nicknames = ['fabiuz', 'mazdina', 'forte', 'JGTC giapan'];
+    payload.garageCars = nicknames.map((nickname, i) => ({
+      ...payload.garageCars[0], id: `c${i}`, nickname,
+      upgrades: {
+        engineStage: 0, turboOrSupercharger: false, ecuChip: false,
+        exhaust: 'stock', weightReductionStage: 0, wingDownforce: false,
+        nitrous: false, awdSwapSpecII: false, customTransmission: false,
+        suspension: false,
+      },
+    })) as typeof payload.garageCars;
+    payload.starterLicenses = payload.starterLicenses.map((l, i) => ({
+      ...l, medal: 'bronze' as const, assignedGarageCarId: `c${i}`,
+    }));
+    const parsed = parseAndValidateBackup(serializeBackup(payload));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.payload.garageCars).toHaveLength(4);
+      expect(parsed.payload.starterLicenses.every((l) => l.medal === 'bronze')).toBe(true);
+      for (const car of parsed.payload.garageCars) {
+        expect(car.upgrades.turboStage).toBe(0);
+        expect(car.upgrades.suspensionLevel).toBe('stock');
+        expect(car.upgrades.transmissionLevel).toBe('stock');
+        expect(car.currentTorqueNm).toBeNull();
+      }
+    }
+  });
+});

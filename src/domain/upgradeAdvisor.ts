@@ -5,6 +5,7 @@ import {
   getEffectiveHp,
   getEffectiveWeightKg,
 } from './raceEngineer';
+import { partStatus } from './upgradeCatalog';
 
 /**
  * Upgrade & setup advisor.
@@ -146,6 +147,19 @@ export function adviseUpgrades(params: {
     raw.push({ code: 'nitrous', hpMultiplier: [1, 1], weightMultiplier: [1, 1], lapTimeOnly: true });
   }
 
+  // Drop steps for parts this car cannot take or already has as standard.
+  const stepPart: Record<string, string> = {
+    weight1: 'weight', weight2: 'weight', ecuExhaust: 'ecu', suspension: 'suspension',
+    transmission: 'transmission', engine1: 'engine', brakesLsdClutch: 'brakes',
+    turbo: 'turbo', nitrous: 'nitrous',
+  };
+  const eligibleRaw = raw.filter((s) => {
+    const pid = stepPart[s.code];
+    if (!pid) return true;
+    const st = partStatus(pid, catalogCar, garageCar);
+    return st === 'available' || st === 'verify';
+  });
+
   const steps: UpgradeStep[] = [];
   let curHp = hp ?? 0;
   let curKg = kg ?? 0;
@@ -153,7 +167,7 @@ export function adviseUpgrades(params: {
   let belowTargetFromStep: number | null = null;
   // Stop adding power/weight steps once paper pace matches the field;
   // lap-time-only steps before that point stay in the plan.
-  for (const step of raw) {
+  for (const step of eligibleRaw) {
     const midHp = (step.hpMultiplier[0] + step.hpMultiplier[1]) / 2;
     const midKg = (step.weightMultiplier[0] + step.weightMultiplier[1]) / 2;
     curHp = Math.round(curHp * midHp);

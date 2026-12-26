@@ -28,6 +28,11 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,json,woff2}'],
         runtimeCaching: [],
+        // Never serve a stale UI after an update: new service worker
+        // takes over immediately and old precaches are dropped.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
       },
     }),
   ],

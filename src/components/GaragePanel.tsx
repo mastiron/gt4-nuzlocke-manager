@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Car, Plus, Skull, Archive, Wrench } from 'lucide-react';
 import { getTireLabel } from '../domain/raceEngineer';
 import { computeEffectiveSpecs } from '../domain/parts';
+import { PART_CATALOG, recommendNextUpgrades } from '../domain/upgradeCatalog';
 import { useI18n, type MessageKey } from '../i18n';
 import { QuickAddCatalogCar } from './QuickAddCatalogCar';
 import { CarPicker } from './CarPicker';
@@ -235,6 +236,37 @@ export function GaragePanel({
                     )}
                   </div>
 
+                  <div className="upgrade-recommended" aria-label={t('upgrade.recommendedTitle')}>
+                    <strong>{t('upgrade.recommendedTitle')}</strong>
+                    {(() => {
+                      const recs = recommendNextUpgrades(car, cat, 5);
+                      return recs.length === 0 ? (
+                        <div className="muted">{t('upgrade.recommendedEmpty')}</div>
+                      ) : (
+                        <ol className="upgrade-plan">
+                          {recs.map((r) => {
+                            const def = PART_CATALOG.find((d) => d.id === r.partId);
+                            return (
+                              <li key={r.partId}>
+                                <span className="upgrade-step-name">
+                                  {def ? t(`parts.${def.labelKey}` as MessageKey) : r.partId}
+                                  {def?.kind === 'stage' ? ` ${t('garage.stage', { stage: r.nextValue })}` : ''}
+                                  {' · '}{t(`upgrade.reason.${r.reasonCode}` as MessageKey)}
+                                  {r.status === 'verify' ? ` (${t('parts.statusVerify')})` : ''}
+                                </span>
+                                {r.projectedHp !== null && r.projectedWeightKg !== null && (
+                                  <span className="upgrade-step-projection">
+                                    {t('upgrade.nextProjected', { hp: r.projectedHp, kg: r.projectedWeightKg })}
+                                  </span>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      );
+                    })()}
+                  </div>
+
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button
                       type="button"
@@ -386,80 +418,49 @@ export function GaragePanel({
                         </div>
                       </div>
                       <h4 style={{ margin: '10px 0 6px' }}>{t('garage.partsTitle')}</h4>
-                      <div className="form-row">
-                        <div className="field">
-                          <label>{t('parts.engineStage')}</label>
-                          <select value={car.upgrades.engineStage} onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, engineStage: Number(e.target.value) as 0|1|2|3 } })}>
-                            {[0,1,2,3].map((v) => <option key={v} value={v}>{v === 0 ? t('garage.stock') : t('garage.stage', { stage: v })}</option>)}
-                          </select>
-                        </div>
-                        <div className="field">
-                          <label>{t('parts.exhaust')}</label>
-                          <select value={car.upgrades.exhaust} onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, exhaust: e.target.value as typeof car.upgrades.exhaust } })}>
-                            <option value="stock">{t('garage.stock')}</option>
-                            <option value="sports">{t('parts.exhaustSports')}</option>
-                            <option value="semi">{t('parts.exhaustSemi')}</option>
-                            <option value="racing">{t('parts.exhaustRacing')}</option>
-                          </select>
-                        </div>
-                        <div className="field">
-                          <label>{t('parts.turboStage')}</label>
-                          <select value={car.upgrades.turboStage ?? (car.upgrades.turboOrSupercharger ? 2 : 0)}
-                            onChange={(e) => { const v = Number(e.target.value) as 0|1|2|3|4; onUpdateCar({ ...car, upgrades: { ...car.upgrades, turboStage: v, turboOrSupercharger: v > 0 } }); }}>
-                            {[0,1,2,3,4].map((v) => <option key={v} value={v}>{v === 0 ? t('garage.stock') : t('garage.stage', { stage: v })}</option>)}
-                          </select>
-                        </div>
-                        <div className="field">
-                          <label>{t('parts.intercooler')}</label>
-                          <select value={car.upgrades.intercooler ?? 'stock'} onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, intercooler: e.target.value as 'stock'|'sports'|'racing' } })}>
-                            <option value="stock">{t('garage.stock')}</option>
-                            <option value="sports">{t('parts.intercoolerSports')}</option>
-                            <option value="racing">{t('parts.intercoolerRacing')}</option>
-                          </select>
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="field">
-                          <label>{t('parts.lsd')}</label>
-                          <select value={car.upgrades.lsd ?? 'stock'} onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, lsd: e.target.value as NonNullable<typeof car.upgrades.lsd> } })}>
-                            <option value="stock">{t('garage.stock')}</option>
-                            <option value="1way">{t('parts.lsd1way')}</option>
-                            <option value="1.5way">{t('parts.lsd15way')}</option>
-                            <option value="2way">{t('parts.lsd2way')}</option>
-                            <option value="full">{t('parts.lsdFull')}</option>
-                          </select>
-                        </div>
-                        <div className="field">
-                          <label>{t('parts.clutch')}</label>
-                          <select value={car.upgrades.clutchStage ?? 0} onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, clutchStage: Number(e.target.value) as 0|1|2|3 } })}>
-                            {[0,1,2,3].map((v) => <option key={v} value={v}>{v === 0 ? t('garage.stock') : t('garage.stage', { stage: v })}</option>)}
-                          </select>
-                        </div>
-                        <div className="field">
-                          <label>{t('parts.flywheel')}</label>
-                          <select value={car.upgrades.flywheelStage ?? 0} onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, flywheelStage: Number(e.target.value) as 0|1|2|3 } })}>
-                            {[0,1,2,3].map((v) => <option key={v} value={v}>{v === 0 ? t('garage.stock') : t('garage.stage', { stage: v })}</option>)}
-                          </select>
-                        </div>
-                      </div>
-                      <div className="tag-row" style={{ gap: 12 }}>
-                        {([
-                          ['ecuChip', t('parts.ecu')],
-                          ['intake', t('parts.intake')],
-                          ['supercharger', t('parts.supercharger')],
-                          ['brakes', t('parts.brakes')],
-                          ['suspension', t('parts.suspension')],
-                          ['customTransmission', t('parts.transmission')],
-                          ['wingDownforce', t('parts.wing')],
-                          ['nitrous', t('garage.nitrous')],
-                          ['awdSwapSpecII', t('garage.awdSwap')],
-                        ] as const).map(([field, label]) => (
-                          <label key={field} className="checkbox-inline">
-                            <input type="checkbox" checked={Boolean(car.upgrades[field])}
-                              onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, [field]: e.target.checked } })} />
-                            {label}
-                          </label>
-                        ))}
+                      <div className="parts-grid">
+                        {PART_CATALOG.map((def) => {
+                          const status = def.status(cat, car);
+                          const disabled = status === 'unavailable' || status === 'factory';
+                          const value = def.get(car);
+                          const label = t(`parts.${def.labelKey}` as MessageKey);
+                          const statusLabel = t(`parts.status${status[0].toUpperCase()}${status.slice(1)}` as MessageKey);
+                          if (def.kind === 'toggle') {
+                            return (
+                              <label key={def.id} className="checkbox-inline part-row">
+                                <input type="checkbox" disabled={disabled}
+                                  checked={status === 'factory' ? true : value === 'true'}
+                                  onChange={(e) => onUpdateCar(def.set(car, String(e.target.checked)))} />
+                                {label} <span className="muted">({statusLabel})</span>
+                              </label>
+                            );
+                          }
+                          return (
+                            <div key={def.id} className="field part-row">
+                              <label>{label} <span className="muted">({statusLabel})</span></label>
+                              <select disabled={disabled} value={status === 'factory' ? def.options![def.options!.length - 1] : value}
+                                onChange={(e) => onUpdateCar(def.set(car, e.target.value))}>
+                                {def.options!.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {def.kind === 'stage'
+                                      ? opt === '0' ? t('garage.stock') : t('garage.stage', { stage: opt })
+                                      : opt === 'stock' ? t('garage.stock')
+                                      : opt === 'sports' ? t('parts.levelSports')
+                                      : opt === 'semi' ? t('parts.levelSemi')
+                                      : opt === 'full' ? t('parts.levelFull')
+                                      : opt === 'close' ? t('parts.levelClose')
+                                      : opt === 'superClose' ? t('parts.levelSuperClose')
+                                      : opt === 'racing' ? t('parts.exhaustRacing')
+                                      : opt === '1way' ? t('parts.lsd1way')
+                                      : opt === '1.5way' ? t('parts.lsd15way')
+                                      : opt === '2way' ? t('parts.lsd2way')
+                                      : opt}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

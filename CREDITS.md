@@ -48,3 +48,12 @@ Upgrade effect ranges are estimates, not exact per-car GT4 values.
 Reference version for dataset, events, surfaces and upgrade advice:
 Gran Turismo 4 Spec II v1.10, US release (SCUS), as played by the owner.
 Vanilla community figures may differ from US Spec II on retouched cars/events.
+
+Tune-shop structure (categories/stages: turbo 1-5, NA engine 1-3, weight
+reduction 1-3, exhaust/intercooler/suspension/transmission/LSD levels,
+clutch/flywheel stages, carbon driveshaft, port polish, engine balancing,
+displacement up, brake controller, VCD, roll cage, rigidity, nitrous)
+follows Gran Turismo 4 as documented by GTPlanet "GT4: Tuning
+Information" (https://www.gtplanet.net/forum/threads/gt4-tuning-information.64907/)
+and community tuning guides. Eligibility rules are this app's transparent
+approximation; model-specific availability is marked "check in tune shop".

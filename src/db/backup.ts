@@ -201,13 +201,13 @@ function validateUpgrades(value: unknown, where: string, locale: Locale): string
     if (typeof value[field] !== 'boolean') return translate(locale, 'backup.fieldMustBeBoolean', { where: `${where}.upgrades.${field}` });
   }
   // Optional installed-parts fields (absent in older backups).
-  for (const field of ['intake', 'supercharger', 'brakes'] as const) {
+  for (const field of ['intake', 'supercharger', 'brakes', 'brakeController', 'carbonDriveshaft', 'portPolish', 'engineBalancing', 'displacementUp', 'rollCage', 'rigidity', 'vcdController'] as const) {
     if (value[field] !== undefined && typeof value[field] !== 'boolean') {
       return translate(locale, 'backup.fieldMustBeBoolean', { where: `${where}.upgrades.${field}` });
     }
   }
-  if (value.turboStage !== undefined && !isIntInRange(value.turboStage, 0, 4)) {
-    return translate(locale, 'backup.rangeInvalid', { where: `${where}.upgrades.turboStage`, min: 0, max: 4 });
+  if (value.turboStage !== undefined && !isIntInRange(value.turboStage, 0, 5)) {
+    return translate(locale, 'backup.rangeInvalid', { where: `${where}.upgrades.turboStage`, min: 0, max: 5 });
   }
   for (const field of ['clutchStage', 'flywheelStage'] as const) {
     if (value[field] !== undefined && !isIntInRange(value[field], 0, 3)) {
@@ -216,6 +216,12 @@ function validateUpgrades(value: unknown, where: string, locale: Locale): string
   }
   if (value.intercooler !== undefined && !isOneOf(value.intercooler, ['stock', 'sports', 'racing'] as const)) {
     return translate(locale, 'backup.fieldInvalid', { where: `${where}.upgrades.intercooler` });
+  }
+  if (value.suspensionLevel !== undefined && !isOneOf(value.suspensionLevel, ['stock', 'sports', 'semi', 'full'] as const)) {
+    return translate(locale, 'backup.fieldInvalid', { where: `${where}.upgrades.suspensionLevel` });
+  }
+  if (value.transmissionLevel !== undefined && !isOneOf(value.transmissionLevel, ['stock', 'close', 'superClose', 'full'] as const)) {
+    return translate(locale, 'backup.fieldInvalid', { where: `${where}.upgrades.transmissionLevel` });
   }
   if (value.lsd !== undefined && !isOneOf(value.lsd, ['stock', '1way', '1.5way', '2way', 'full'] as const)) {
     return translate(locale, 'backup.fieldInvalid', { where: `${where}.upgrades.lsd` });
@@ -425,13 +431,46 @@ export function parseAndValidateBackup(rawJson: string, locale: Locale = 'en'): 
   }
 
   const payload = candidate as unknown as BackupPayload;
+  return { ok: true, payload: normalizeImportedPayload(payload) };
+}
+
+/**
+ * Old backups (pre parts/advisor) lack newer optional fields. Backfill
+ * defaults on import so Garage/Licenses render exactly like fresh data:
+ * missing fields must never leak into layout or logic as undefined.
+ * Import never restores UI preferences (language/tab live outside the
+ * backup), so it cannot resurrect an old interface by itself.
+ */
+export function normalizeImportedPayload(payload: BackupPayload): BackupPayload {
   return {
-    ok: true,
-    payload: {
-      ...payload,
-      // Backup vecchi potrebbero non avere la sezione: normalizza a lista vuota.
-      customCatalogCars: payload.customCatalogCars ?? [],
-    },
+    ...payload,
+    customCatalogCars: payload.customCatalogCars ?? [],
+    garageCars: payload.garageCars.map((car) => ({
+      ...car,
+      nickname: car.nickname?.trim() ? car.nickname.trim() : undefined,
+      currentTorqueNm: car.currentTorqueNm ?? null,
+      upgrades: {
+        intake: false,
+        turboStage: car.upgrades.turboOrSupercharger ? 2 : 0,
+        supercharger: false,
+        intercooler: 'stock' as const,
+        brakes: false,
+        lsd: 'stock' as const,
+        clutchStage: 0 as const,
+        flywheelStage: 0 as const,
+        suspensionLevel: car.upgrades.suspension ? ('full' as const) : ('stock' as const),
+        transmissionLevel: car.upgrades.customTransmission ? ('full' as const) : ('stock' as const),
+        brakeController: false,
+        carbonDriveshaft: false,
+        portPolish: false,
+        engineBalancing: false,
+        displacementUp: false,
+        rollCage: false,
+        rigidity: false,
+        vcdController: false,
+        ...car.upgrades,
+      },
+    })),
   };
 }
 

@@ -1,0 +1,33 @@
+# Changelog
+
+Versioning: semantic `versionName` (src/version.ts, package.json and this
+file stay in sync; minor = features, patch = fixes, bumped on every
+functional release). Android `versionCode` is monotonic:
+`1000 + GitHub Actions run number` (android/app/build.gradle), never
+reused or lowered once published, as Play Store requires.
+
+## 1.2.0 - 2026-12-26
+- Full GT4 upgrade catalog with stages (turbo 1-5, engine/weight 1-3,
+  suspension/transmission/LSD levels, clutch/flywheel, carbon driveshaft,
+  port polish, engine balancing, displacement up, brake controller, VCD,
+  roll cage, rigidity) and per-car eligibility: available / not available
+  / already standard / check in tune shop.
+- Recommended upgrades always visible on each garage car card, in order,
+  with reason and projected HP/weight; event advisor respects eligibility.
+- Backup import: safety export is opt-in (default off); old backups are
+  normalised on import; service worker no longer serves stale UI.
+- App version visible in footer and Rules & Backup.
+- Visual coherence pass: garage stats/cars/actions hierarchy, uniform
+  manufacturer logo boxes, license badges, no overflow at 360-430px.
+
+## 1.1.0 - 2026-12-26
+- Record race done with car used; installed parts drive effective
+  HP/torque/weight/tires and A-Spec estimates.
+- Upgrade & setup advisor with competitiveness verdict.
+- UI fixes from device screenshots: compact slots, visible logos,
+  license badges, garage cars first, detailed analysis opens.
+
+## 1.0.0 - 2026-12-25
+- Launch: 747-car catalog with stock specs for 734 cars, Material 3 UI,
+  EN/IT device language, offline-first PWA + Capacitor Android,
+  safe backup import/export, tutorial.

@@ -10,14 +10,15 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 // Version: explicit VERSION_CODE/VERSION_NAME env wins; otherwise derive
 // an ever-increasing code from GITHUB_RUN_NUMBER, which GitHub Actions
 // always sets, so CI APKs update over each other with no workflow
-// changes. Local builds keep versionCode 1 / versionName 1.0.
+// changes. versionName is semantic (src/version.ts / CHANGELOG.md,
+// bumped every functional release); versionCode stays monotonic.
 // NOTE: keep the casts in these defs. Writing
 //   versionCode (System.getenv('VERSION_CODE') ?: '1') as int
 // inline makes Groovy cast the result of the versionCode(...) call
 // instead of its argument, which broke CI configuration (runs #6-#9).
 def ciRunNumber = System.getenv('GITHUB_RUN_NUMBER')
 def appVersionCode = (System.getenv('VERSION_CODE') ?: (ciRunNumber ? (1000 + ciRunNumber.toInteger()).toString() : '1')) as int
-def appVersionName = System.getenv('VERSION_NAME') ?: (ciRunNumber ? "1.0.${ciRunNumber}" : '1.0')
+def appVersionName = System.getenv('VERSION_NAME') ?: '1.2.0'
 def debugKeystorePath = System.getenv('DEBUG_KEYSTORE_PATH')
 def debugKeystorePassword = System.getenv('DEBUG_KEYSTORE_PASSWORD')
 def debugKeyAlias = System.getenv('DEBUG_KEY_ALIAS') ?: 'androiddebugkey'

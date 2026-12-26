@@ -44,6 +44,7 @@ import { Onboarding } from './components/Onboarding';
 import { markOnboardingDone, readOnboardingDone } from './domain/onboarding';
 import { nextPendingEvent } from './domain/carVisual';
 import { useI18n } from './i18n';
+import { APP_BUILD_LABEL } from './version';
 
 export function App() {
   const { locale, t } = useI18n();
@@ -427,12 +428,16 @@ export function App() {
    */
   async function handleImportBackup(
     payload: BackupPayload,
+    options?: { exportSafetyBackup?: boolean },
   ): Promise<{ ok: boolean; error?: string }> {
     const revalidated = parseAndValidateBackup(JSON.stringify(payload), locale);
     if (!revalidated.ok) return revalidated;
     const validPayload = revalidated.payload;
     const importedCustomCatalog = validPayload.customCatalogCars ?? [];
 
+    // Safety export is opt-in only: by default import goes straight
+    // ahead after the summary confirmation, with no extra export.
+    if (options?.exportSafetyBackup) {
     try {
       const safety = await exportBackupFile(
         currentBackupPayload(),
@@ -452,6 +457,7 @@ export function App() {
           error: err instanceof Error ? err.message : String(err),
         }),
       };
+    }
     }
 
     try {
@@ -720,7 +726,7 @@ export function App() {
       )}
 
       <footer className="footer-note">
-        {t('app.footer', { version: DATASET_META.datasetVersion })}
+        {APP_BUILD_LABEL} · {t('app.footer', { version: DATASET_META.datasetVersion })}
       </footer>
     </div>
   );
