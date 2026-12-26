@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Wrench, ShieldCheck, ShieldAlert, AlertTriangle, Lightbulb, Compass } from 'lucide-react';
 import {
   analyzeCarForEvent,
@@ -59,6 +59,22 @@ export function RaceEngineerPanel({
 }: RaceEngineerPanelProps) {
   const { locale, t } = useI18n();
   const [advisorCarFilter, setAdvisorCarFilter] = useState<string>('ALL');
+  const analysisRef = useRef<HTMLElement | null>(null);
+  const [analysisFlash, setAnalysisFlash] = useState(false);
+
+  // The detailed analysis lives below the advisor list: selecting a
+  // recommendation must visibly open it (scroll + focus + highlight),
+  // otherwise the tap looks like it did nothing on mobile.
+  const openAnalysis = (carId: string, eventId: string) => {
+    onSelectCar(carId);
+    onSelectEvent(eventId);
+    setAnalysisFlash(true);
+    window.setTimeout(() => {
+      analysisRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      analysisRef.current?.focus({ preventScroll: true });
+    }, 50);
+    window.setTimeout(() => setAnalysisFlash(false), 1600);
+  };
   const aliveCars = garage.filter((c) => c.status === 'alive');
   const activeCar = garage.find((c) => c.id === selectedCarId) ?? aliveCars[0];
   const activeCatalogCar = activeCar
@@ -177,10 +193,7 @@ export function RaceEngineerPanel({
                       <button
                         type="button"
                         className="btn"
-                        onClick={() => {
-                          onSelectCar(rec.garageCar.id);
-                          onSelectEvent(rec.event.id);
-                        }}
+                        onClick={() => openAnalysis(rec.garageCar.id, rec.event.id)}
                       >
                         {t('engineer.openAnalysis')}
                       </button>
@@ -210,10 +223,7 @@ export function RaceEngineerPanel({
                           type="button"
                           className="btn"
                           style={{ padding: '4px 8px', fontSize: '0.74rem' }}
-                          onClick={() => {
-                            onSelectCar(rec.garageCar.id);
-                            onSelectEvent(rec.event.id);
-                          }}
+                          onClick={() => openAnalysis(rec.garageCar.id, rec.event.id)}
                         >
                           {t('engineer.view')}
                         </button>
@@ -233,7 +243,12 @@ export function RaceEngineerPanel({
         )}
       </section>
 
-      <section className="panel">
+      <section
+        className={`panel analysis-panel${analysisFlash ? ' flash' : ''}`}
+        ref={analysisRef}
+        tabIndex={-1}
+        aria-label={t('engineer.analysisTitle')}
+      >
         <div className="panel-header">
           <h2 className="panel-title">
             <Wrench size={18} color="var(--md-primary)" /> {t('engineer.analysisTitle')}

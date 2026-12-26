@@ -22,6 +22,47 @@ const MEDAL_KEYS: Record<MedalTier, MessageKey> = {
   gold: 'common.gold',
 };
 
+const LICENSE_LEVEL_CLASS: Record<string, string> = {
+  B: 'level-b',
+  A: 'level-a',
+  IB: 'level-ib',
+  IA: 'level-ia',
+};
+
+/**
+ * Original license badge: Material shield/plate with the license letter,
+ * level color and a medal bar (bronze/silver/gold) when earned.
+ * No official GT/Polyphony assets.
+ */
+export function LicenseBadge({
+  shortLabel,
+  medal,
+}: {
+  shortLabel: string;
+  medal?: MedalTier;
+}) {
+  const level = LICENSE_LEVEL_CLASS[shortLabel] ?? 'level-b';
+  const earned = medal && medal !== 'none' ? medal : 'none';
+  return (
+    <span className={`license-badge ${level} medal-${earned}`} aria-hidden="true">
+      <svg viewBox="0 0 48 56" width="48" height="56" focusable="false">
+        <path
+          d="M24 2 42 8v20c0 12-7.5 20.5-18 26C13.5 48.5 6 40 6 28V8Z"
+          className="license-shield"
+        />
+        <path
+          d="M24 6.5 38 11v17c0 9.8-5.8 16.8-14 21.5C15.8 44.8 10 37.8 10 28V11Z"
+          className="license-shield-inner"
+        />
+        <text x="24" y="31" textAnchor="middle" className="license-letter">
+          {shortLabel}
+        </text>
+        <rect x="15" y="38" width="18" height="4" rx="2" className="license-medal-bar" />
+      </svg>
+    </span>
+  );
+}
+
 const STATUS_KEYS: Record<GarageCarStatus, MessageKey> = {
   alive: 'common.alive',
   dead: 'common.eliminated',
@@ -90,9 +131,7 @@ export function StarterLicensesPanel({
           return (
             <div key={lic.id} className="car-card">
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div className={`license-badge ${progress?.medal && progress.medal !== 'none' ? progress.medal : ''}`}>
-                  {lic.shortLabel}
-                </div>
+                <LicenseBadge shortLabel={lic.shortLabel} medal={progress?.medal} />
                 <div style={{ flex: 1 }}>
                   <h3 className="car-title">{lic.name}</h3>
                   <div className="muted">{lic.description}</div>

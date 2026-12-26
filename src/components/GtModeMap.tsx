@@ -49,7 +49,7 @@ export function GtModeMap({ stats, maxAliveCars, garage = [], catalog = [], next
                 className={`garage-slot ${slotCar ? 'filled' : 'empty'}`}
                 onClick={() => onNavigate('garage')}
               >
-                {slotCat ? <CarVisual car={slotCat} /> : <span className="slot-empty-label">{t('home.slotEmpty')}</span>}
+                {slotCat ? <CarVisual car={slotCat} compact /> : <span className="slot-empty-label">{t('home.slotEmpty')}</span>}
                 <span className="slot-name">{slotCar ? (slotCar.nickname || slotCat?.name || '') : `${i + 1}`}</span>
               </button>
             );

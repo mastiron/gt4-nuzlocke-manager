@@ -115,6 +115,9 @@ const en = {
 
   // Garage
   'garage.addTitle': 'Add a car from the catalog',
+  'garage.closeAdd': 'Close',
+  'garage.avgPower': 'Average power (alive)',
+  'garage.avgPwr': 'Average kg/HP (alive)',
   'garage.aliveCount': 'Alive cars: {alive} / {max}',
   'garage.searchLabel': 'Search the GT4 Spec II v1.10 catalog',
   'garage.searchPlaceholder': 'e.g. Civic, M3, 4WD, EU, Eclipse...',
@@ -570,6 +573,9 @@ const it: Record<MessageKey, string> = {
   'common.unknownSpecs': 'CV/peso sconosciuti',
 
   'garage.addTitle': 'Aggiungi auto dal catalogo',
+  'garage.closeAdd': 'Chiudi',
+  'garage.avgPower': 'Potenza media (vive)',
+  'garage.avgPwr': 'kg/HP medio (vive)',
   'garage.aliveCount': 'Auto vive: {alive} / {max}',
   'garage.searchLabel': 'Cerca nel catalogo GT4 Spec II v1.10',
   'garage.searchPlaceholder': 'es. Civic, M3, 4WD, EU, Eclipse...',

@@ -94,6 +94,9 @@ export function GaragePanel({
   const [nickname, setNickname] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  // Owned cars first: the catalog add flow is a secondary action, opened
+  // on demand (auto-open only when the garage is still empty).
+  const [showAdd, setShowAdd] = useState(false);
 
 
   const effectiveSelectedId = catalog.some((c) => c.id === selectedCatalogId)
@@ -103,93 +106,65 @@ export function GaragePanel({
   const aliveCars = garage.filter((c) => c.status === 'alive');
   const deadOrRetired = garage.filter((c) => c.status !== 'alive');
 
+  const aliveSpecs = aliveCars
+    .map((car) => {
+      const cat = catalog.find((c) => c.id === car.catalogCarId);
+      const hp = car.currentHp && car.currentHp > 0 ? car.currentHp : cat?.baseHp ?? null;
+      const kg =
+        car.currentWeightKg && car.currentWeightKg > 0
+          ? car.currentWeightKg
+          : cat?.baseWeightKg ?? null;
+      return { hp, kg };
+    })
+    .filter((x) => x.hp !== null || x.kg !== null);
+  const avgHp = aliveSpecs.filter((x) => x.hp !== null);
+  const avgPwr = aliveSpecs.filter((x) => x.hp !== null && x.kg !== null);
+  const garageStats = {
+    avgHp: avgHp.length
+      ? Math.round(avgHp.reduce((n, x) => n + (x.hp ?? 0), 0) / avgHp.length)
+      : null,
+    avgKgPerHp: avgPwr.length
+      ? (avgPwr.reduce((n, x) => n + (x.kg ?? 0) / (x.hp ?? 1), 0) / avgPwr.length).toFixed(2)
+      : null,
+  };
+  const addOpen = showAdd || garage.length === 0;
+
 
   return (
     <div>
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
-            <Plus size={18} color="var(--md-primary)" /> {t('garage.addTitle')}
-          </h2>
-          <span className={`pill ${aliveCars.length >= rules.maxAliveCars ? 'bad' : 'ok'}`}>
-            {t('garage.aliveCount', { alive: aliveCars.length, max: rules.maxAliveCars })}
-          </span>
-        </div>
-
-        {feedback && <div className={`alert ${feedback.type}`}>{feedback.text}</div>}
-
-        <CarPicker catalog={catalog} selectedId={effectiveSelectedId} onSelect={setSelectedCatalogId} />
-
-        <div className="form-row">
-          <div className="field">
-            <label>{t('garage.sourceLabel')}</label>
-            <select value={source} onChange={(e) => setSource(e.target.value as CarAcquisitionSource)}>
-              {(Object.keys(SOURCE_KEYS) as CarAcquisitionSource[]).map((value) => (
-                <option key={value} value={value}>
-                  {t(SOURCE_KEYS[value])}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label>{t('garage.sourceDetailLabel')}</label>
-            <input
-              type="text"
-              placeholder={t('garage.sourceDetailPlaceholder')}
-              value={sourceDetail}
-              onChange={(e) => setSourceDetail(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label>{t('garage.nicknameLabel')}</label>
-            <input
-              type="text"
-              placeholder={t('garage.nicknamePlaceholder')}
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className="btn primary"
-          onClick={() => {
-            const targetId = effectiveSelectedId;
-            if (!targetId) {
-              setFeedback({ type: 'error', text: t('garage.selectValidCar') });
-              return;
-            }
-            const res = onAddCar({
-              catalogCarId: targetId,
-              source,
-              sourceDetail: sourceDetail.trim() || undefined,
-              nickname: nickname.trim() || undefined,
-            });
-            if (res.ok) {
-              setNickname('');
-              setSourceDetail('');
-              setFeedback({ type: 'success', text: t('garage.added') });
-            } else {
-              setFeedback({ type: 'error', text: res.error ?? t('garage.addFailed') });
-            }
-          }}
-        >
-          <Plus size={16} /> {t('garage.addButton')}
-        </button>
-
-        <div style={{ marginTop: 12 }}>
-          <QuickAddCatalogCar onAddCustomCar={onAddCustomCatalogCar} />
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="panel-header">
-          <h2 className="panel-title">
             <Car size={18} color="var(--md-primary)" />{' '}
             {t('garage.activeTitle', { alive: aliveCars.length, max: rules.maxAliveCars })}
           </h2>
+          {!addOpen && (
+            <button type="button" className="btn primary" onClick={() => setShowAdd(true)}>
+              <Plus size={16} /> {t('garage.addTitle')}
+            </button>
+          )}
         </div>
+
+        <div className="grid-stats garage-stats">
+          <div className="stat-card">
+            <div className="stat-label">{t('garage.aliveCount', { alive: aliveCars.length, max: rules.maxAliveCars })}</div>
+            <div className="stat-value gold">{aliveCars.length} / {rules.maxAliveCars}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">{t('garage.avgPower')}</div>
+            <div className="stat-value">{garageStats.avgHp !== null ? `${garageStats.avgHp} HP` : t('common.na')}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">{t('garage.avgPwr')}</div>
+            <div className="stat-value">{garageStats.avgKgPerHp !== null ? `${garageStats.avgKgPerHp} kg/HP` : t('common.na')}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">{t('garage.graveyardTitle', { count: deadOrRetired.length })}</div>
+            <div className="stat-value">{deadOrRetired.length}</div>
+          </div>
+        </div>
+
+        {!addOpen && feedback && <div className={`alert ${feedback.type}`}>{feedback.text}</div>}
 
         <div className="garage-slots" aria-label={t('garage.slotsTitle')}>
           {Array.from({ length: rules.maxAliveCars }, (_, i) => {
@@ -197,7 +172,7 @@ export function GaragePanel({
             const slotCat = slotCar ? catalog.find((c) => c.id === slotCar.catalogCarId) : undefined;
             return (
               <div key={i} className={`garage-slot ${slotCar ? 'filled' : 'empty'}`}>
-                {slotCat ? <CarVisual car={slotCat} /> : <span className="slot-empty-label">{t('home.slotEmpty')}</span>}
+                {slotCat ? <CarVisual car={slotCat} compact /> : <span className="slot-empty-label">{t('home.slotEmpty')}</span>}
                 <span className="slot-name">{slotCar ? (slotCar.nickname || slotCat?.name || '') : `${i + 1}`}</span>
               </div>
             );
@@ -438,6 +413,85 @@ export function GaragePanel({
           </div>
         )}
       </section>
+
+      {addOpen && (
+      <section className="panel">
+        <div className="panel-header">
+          <h2 className="panel-title">
+            <Plus size={18} color="var(--md-primary)" /> {t('garage.addTitle')}
+          </h2>
+          <button type="button" className="btn" onClick={() => setShowAdd(false)}>
+            {t('garage.closeAdd')}
+          </button>
+        </div>
+
+        {feedback && <div className={`alert ${feedback.type}`}>{feedback.text}</div>}
+
+        <CarPicker catalog={catalog} selectedId={effectiveSelectedId} onSelect={setSelectedCatalogId} />
+
+        <div className="form-row">
+          <div className="field">
+            <label>{t('garage.sourceLabel')}</label>
+            <select value={source} onChange={(e) => setSource(e.target.value as CarAcquisitionSource)}>
+              {(Object.keys(SOURCE_KEYS) as CarAcquisitionSource[]).map((value) => (
+                <option key={value} value={value}>
+                  {t(SOURCE_KEYS[value])}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label>{t('garage.sourceDetailLabel')}</label>
+            <input
+              type="text"
+              placeholder={t('garage.sourceDetailPlaceholder')}
+              value={sourceDetail}
+              onChange={(e) => setSourceDetail(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label>{t('garage.nicknameLabel')}</label>
+            <input
+              type="text"
+              placeholder={t('garage.nicknamePlaceholder')}
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="btn primary"
+          onClick={() => {
+            const targetId = effectiveSelectedId;
+            if (!targetId) {
+              setFeedback({ type: 'error', text: t('garage.selectValidCar') });
+              return;
+            }
+            const res = onAddCar({
+              catalogCarId: targetId,
+              source,
+              sourceDetail: sourceDetail.trim() || undefined,
+              nickname: nickname.trim() || undefined,
+            });
+            if (res.ok) {
+              setNickname('');
+              setSourceDetail('');
+              setFeedback({ type: 'success', text: t('garage.added') });
+            } else {
+              setFeedback({ type: 'error', text: res.error ?? t('garage.addFailed') });
+            }
+          }}
+        >
+          <Plus size={16} /> {t('garage.addButton')}
+        </button>
+
+        <div style={{ marginTop: 12 }}>
+          <QuickAddCatalogCar onAddCustomCar={onAddCustomCatalogCar} />
+        </div>
+      </section>
+      )}
 
       {deadOrRetired.length > 0 && (
         <section className="panel">

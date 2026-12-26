@@ -349,3 +349,67 @@ button.garage-slot { cursor: pointer; }
   .panel { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* --- Fix pass from real-device screenshots (26 Dec 2026) --- */
+/* Light plate behind dark brand marks, both themes */
+.make-logo-plate {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  background: #f3ead9; border-radius: var(--radius-md);
+}
+.make-logo-fallback { border-radius: var(--radius-md); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+/* Banner: make name never wraps letter-by-letter, year never overflows */
+.car-visual { min-width: 0; overflow: hidden; }
+.car-visual-make {
+  min-width: 0; flex: 1 1 auto; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal;
+}
+.car-visual-year { flex: none; white-space: nowrap; }
+/* Compact slot visual: stacked, uniform, no horizontal banner in narrow columns */
+.car-visual-compact {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; width: 100%; min-width: 0; text-align: center;
+}
+.car-visual-compact .car-visual-make {
+  flex: none; width: 100%; font-size: .8125rem; letter-spacing: .02em;
+}
+.car-visual-compact .car-visual-year { margin-left: 0; font-size: .8125rem; }
+.garage-slots { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 761px) { .garage-slots { grid-template-columns: repeat(6, 1fr); } }
+.garage-slot { min-height: 124px; height: 100%; min-width: 0; overflow: hidden; justify-content: flex-start; padding: 12px 6px; }
+.slot-name {
+  width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.slot-empty-label { display: block; margin-top: 18px; }
+/* Detailed analysis flash when opened from a recommendation */
+.analysis-panel { scroll-margin-top: calc(72px + var(--safe-top)); outline: none; }
+.analysis-panel.flash { box-shadow: inset 0 0 0 2px var(--md-primary); }
+/* License badges: original shield, level color, medal bar */
+.license-badge {
+  width: 48px; height: 56px; flex: none; background: transparent;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.license-shield { fill: var(--md-surface-container-highest); }
+.license-shield-inner { fill: var(--md-surface-container); }
+.license-letter { font-size: 15px; font-weight: 700; fill: var(--md-on-surface); font-family: inherit; }
+.license-medal-bar { fill: var(--md-outline-variant); }
+.license-badge.level-b .license-shield { fill: var(--md-tertiary-container); }
+.license-badge.level-a .license-shield { fill: var(--md-secondary-container); }
+.license-badge.level-ib .license-shield { fill: var(--md-primary-container); }
+.license-badge.level-ia .license-shield { fill: #4a1410; }
+.license-badge.level-ia .license-letter { fill: #ffd9d4; }
+.license-badge.medal-bronze .license-medal-bar { fill: #c07a3e; }
+.license-badge.medal-silver .license-medal-bar { fill: #c9c9c9; }
+.license-badge.medal-gold .license-medal-bar { fill: #e8b93e; }
+@media (prefers-color-scheme: light) {
+  .license-badge.level-ia .license-shield { fill: #f3c6c0; }
+  .license-badge.level-ia .license-letter { fill: #5c1710; }
+}
+/* Mobile nav: all destinations visible, content clears the bar */
+@media (max-width: 760px) {
+  .gt-nav { display: grid; grid-template-columns: repeat(7, 1fr); overflow-x: visible; gap: 2px; }
+  .nav-btn { min-width: 0; padding: 6px 2px; font-size: .625rem; line-height: 1.15; }
+  .nav-btn svg { flex: none; }
+  .gt-main { padding-bottom: calc(132px + var(--safe-bottom)); }
+  .panel { min-width: 0; }
+  .car-title, .next-race-name { overflow-wrap: anywhere; }
+}
