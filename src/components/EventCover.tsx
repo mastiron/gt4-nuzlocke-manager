@@ -1,11 +1,12 @@
 import { Droplets, Mountain, Route, Snowflake, Trophy } from 'lucide-react';
 import type { EventCategory, GameEvent } from '../domain/types';
+import { firstTrackForEvent, TRACKS } from '../data/tracks';
 
 /**
- * Original event covers, generated in code: category colour, abstract
- * circuit line seeded by the event id, surface icon, chequered strip.
- * No Polyphony/Sony artwork or screenshots — just a recognisable cover
- * per category, like a game shelf.
+ * Event covers with the REAL circuit outline of the event's first race
+ * (factual layout geometry redrawn as vector, see data/tracks.ts),
+ * category colour, surface icon, chequered strip. No Polyphony/Sony
+ * artwork — the track shape itself makes each cover recognisable.
  */
 const CATEGORY_COLORS: Record<string, { bg: string; accent: string }> = {
   Beginner: { bg: '#1d4d33', accent: '#7fd6a4' },
@@ -23,30 +24,27 @@ export function categoryColor(category: EventCategory | string) {
   return CATEGORY_COLORS[category] ?? { bg: '#33302a', accent: '#d8c2a5' };
 }
 
-function hashCode(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
 
-/** Abstract closed circuit outline, deterministic per event. */
-function circuitPath(seedText: string): string {
-  let seed = hashCode(seedText) || 1;
-  const rand = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-  const points: Array<[number, number]> = [];
-  const n = 7;
-  for (let i = 0; i < n; i++) {
-    const angle = (i / n) * Math.PI * 2;
-    const radius = 26 + rand() * 16;
-    points.push([60 + Math.cos(angle) * radius * 1.25, 42 + Math.sin(angle) * radius * 0.72]);
-  }
-  return points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ') + ' Z';
+const CATEGORY_TRACKS: Record<string, string[]> = {
+  Beginner: ['autumn-ring-mini', 'midfield', 'tsukuba'],
+  Professional: ['apricot-hill', 'tokyo-r246', 'suzuka'],
+  Extreme: ['sarthe', 'nurburgring', 'test-course'],
+  Endurance: ['grand-valley', 'laguna-seca', 'sarthe'],
+  'Special Condition': ['citta-di-aria', 'grand-canyon', 'chamonix'],
+  Japanese: ['fuji-90s', 'suzuka', 'motegi-road'],
+  European: ['opera-paris', 'cote-dazur', 'nurburgring'],
+  American: ['seattle', 'laguna-seca', 'new-york'],
+  'Driving Mission': ['trial-mountain', 'deep-forest', 'high-speed-ring'],
+};
+
+export function TrackOutline({ trackId, size = 64, stroke = 'currentColor' }: { trackId: string; size?: number; stroke?: string }) {
+  const track = TRACKS[trackId];
+  if (!track) return null;
+  return (
+    <svg width={size} height={Math.round(size * 0.7)} viewBox="0 0 120 84" role="img" aria-label={track.name}>
+      <polygon points={track.points} fill="rgba(127,127,127,0.18)" stroke={stroke} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 export function SurfaceIcon({ surface, size = 16 }: { surface: GameEvent['surface']; size?: number }) {
@@ -66,6 +64,7 @@ export function EventCover({
   large?: boolean;
 }) {
   const { bg, accent } = categoryColor(event.category);
+  const track = firstTrackForEvent(event.id);
   return (
     <span
       className={`event-cover${large ? ' event-cover-large' : ''}${completed ? ' event-cover-done' : ''}`}
@@ -80,8 +79,9 @@ export function EventCover({
           </pattern>
         </defs>
         <rect width="120" height="84" fill={`url(#stripes-${event.id})`} />
-        <path d={circuitPath(event.id)} fill="none" stroke={accent} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" opacity="0.95" />
-        <circle cx="60" cy="42" r="3" fill={accent} />
+        {track ? (
+          <polygon points={track.points} fill="rgba(0,0,0,0.35)" stroke={accent} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        ) : null}
       </svg>
       <span className="event-cover-top">
         <span className="event-cover-category">{event.category}</span>
@@ -93,6 +93,7 @@ export function EventCover({
         {event.isChampionship && <Trophy size={large ? 18 : 14} aria-hidden="true" />}
         {event.name}
       </span>
+      {track && <span className="event-cover-track">{track.name}</span>}
       <span className="event-cover-chequer" />
     </span>
   );
@@ -111,8 +112,11 @@ export function CategoryCover({
   return (
     <span className="event-cover category-cover" style={{ background: bg }} aria-hidden="true">
       <svg className="event-cover-art" viewBox="0 0 120 84" preserveAspectRatio="xMidYMid slice">
-        <path d={circuitPath(category)} fill="none" stroke={accent} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" opacity="0.95" />
-        <circle cx="60" cy="42" r="3" fill={accent} />
+        {CATEGORY_TRACKS[category]?.map((id, i) => (
+          <g key={id} transform={`translate(${-28 + i * 28} ${i % 2 ? 6 : -4}) scale(0.62)`} opacity={0.55 + i * 0.2}>
+            <polygon points={TRACKS[id].points} fill="none" stroke={accent} strokeWidth="4" strokeLinejoin="round" />
+          </g>
+        ))}
       </svg>
       <span className="event-cover-name">{category}</span>
       <span className="event-cover-progress">

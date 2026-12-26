@@ -626,3 +626,14 @@ details[open] > .details-summary::after, details[open] > .parts-group-summary::a
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .event-detail-meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 6px; }
+
+.event-cover-track { position: absolute; left: 12px; bottom: 42px; font-size: .6875rem; font-weight: 600; letter-spacing: .04em; background: rgba(0,0,0,.45); padding: 3px 8px; border-radius: var(--radius-full); max-width: 82%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.event-cover-large .event-cover-track { bottom: 54px; font-size: .8125rem; }
+.event-races-title { margin: 18px 0 8px; font-size: 1rem; }
+.event-race-list { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.event-race-row { display: flex; align-items: center; gap: 12px; background: var(--md-surface-container); border-radius: var(--radius-lg); padding: 10px 12px; min-width: 0; }
+.event-race-outline { flex: 0 0 auto; color: var(--md-primary); display: inline-flex; }
+.event-race-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.event-race-row .btn { flex: 0 0 auto; }
+@media (max-width: 430px) { .event-race-row { flex-wrap: wrap; } .event-race-row .btn { width: 100%; } }
+.make-logo-fallback { border-radius: 50% !important; font-weight: 800; letter-spacing: .02em; }

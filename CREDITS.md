@@ -57,3 +57,26 @@ follows Gran Turismo 4 as documented by GTPlanet "GT4: Tuning
 Information" (https://www.gtplanet.net/forum/threads/gt4-tuning-information.64907/)
 and community tuning guides. Eligibility rules are this app's transparent
 approximation; model-specific availability is marked "check in tune shop".
+
+## Circuit outlines and event race lists
+
+Track outlines are original vector tracings of the factual layout
+geometry of each Gran Turismo 4 circuit (real and fictional), drawn
+from community track maps/lists; no Polyphony Digital / Sony artwork,
+screenshots or track logos are copied. Sub-race circuit/lap facts are
+transcribed from community GT4 event guides (Neoseeker Gran Turismo
+Wiki Beginner/Professional/European Events, Gran Turismo Wiki event
+pages such as FF Challenge / Sunday Cup / Japan Championship, and the
+GTPlanet 100% completion list). Events without a verified sub-race
+list are shown as "circuit to verify" instead of inventing data.
+
+Manufacturer logo audit (2026-12-26): of the makes in the catalog,
+Simple Icons (CC0 files) provides vectors for Acura, Aston Martin,
+Audi, Bentley, BMW, Cadillac, Chevrolet, Chrysler, Citroën, Fiat,
+Ford, Honda, Hyundai, Infiniti, Mazda, McLaren, MG, MINI, Mitsubishi,
+Nike, Nissan/Nismo, Opel, Peugeot, Renault, Seat, Subaru, Suzuki,
+Toyota, Volkswagen and Volvo. Remaining makes (e.g. Alfa Romeo,
+Daihatsu, Jaguar, Lancia, Lotus, Mercedes-Benz, Pagani, TVR and the
+tuners) have no freely licensed vector in Simple Icons — several car
+brands were removed from that library over trademark policy — so they
+use a uniform round typographic badge rather than a copied logo.

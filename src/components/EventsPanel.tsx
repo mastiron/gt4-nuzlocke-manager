@@ -5,7 +5,8 @@ import { localizeEventNote } from '../i18n/dataNotes';
 import { groupEventsByCategory } from '../domain/carVisual';
 import type { CatalogCar, EventCategory, EventProgress, GameEvent, GarageCar } from '../domain/types';
 import { RecordRaceForm, type RecordRaceParams } from './RecordRaceForm';
-import { CategoryCover, EventCover } from './EventCover';
+import { CategoryCover, EventCover, TrackOutline } from './EventCover';
+import { racesForEvent, TRACKS } from '../data/tracks';
 
 interface EventsPanelProps {
   events: GameEvent[];
@@ -100,6 +101,37 @@ export function EventsPanel({
           {selected.typicalOpponentWeightKg !== null ? ` / ~${selected.typicalOpponentWeightKg} kg` : ''}{' '}
           ({t('events.opponentEstimateNote')})
         </p>
+        <h3 className="event-races-title">{t('events.racesList')}</h3>
+        {racesForEvent(selected.id, selected.racesCount).some((r) => r.unknown) && (
+          <p className="muted">{t('events.racesUnknown')}</p>
+        )}
+        <ol className="event-race-list">
+          {racesForEvent(selected.id, selected.racesCount).map((race, i) => {
+            const track = TRACKS[race.trackId];
+            return (
+              <li key={i} className="event-race-row">
+                <span className="event-race-outline">
+                  {track ? <TrackOutline trackId={race.trackId} size={72} /> : <Flag size={28} aria-hidden="true" />}
+                </span>
+                <span className="event-race-info">
+                  <strong>
+                    {t('events.raceN', { n: i + 1 })} · {track ? track.name : t('events.unknownTrack')}
+                    {race.variant ? ` (${race.variant})` : ''}
+                  </strong>
+                  <span className="muted">
+                    {race.laps ? `${t('events.laps', { count: race.laps })} · ` : ''}
+                    {t('events.colLicense')}: {selected.licenseRequired === 'None' ? t('common.none') : selected.licenseRequired}
+                    {' · '}
+                    {selectedProg?.completed ? t('events.completed') : t('events.todo')}
+                  </span>
+                </span>
+                <button type="button" className="btn" onClick={() => setRecording(true)}>
+                  {t('events.recordRace')}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
         <button type="button" className="btn primary btn-block" onClick={() => setRecording(!recording)}>
           {t('events.recordRace')}
         </button>

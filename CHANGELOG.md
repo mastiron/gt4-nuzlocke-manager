@@ -6,6 +6,16 @@ functional release). Android `versionCode` is monotonic:
 `1000 + GitHub Actions run number` (android/app/build.gradle), never
 reused or lowered once published, as Play Store requires.
 
+## 1.4.0 - 2026-12-26
+- Real GT4 circuit outlines on event covers and race rows (factual
+  layout geometry redrawn as vector; no abstract seeded lines).
+- Championship/event detail lists its races one by one (circuit,
+  laps, license, state, mark-done per race); verified sub-race lists
+  for Beginner/Clubman/Tuning/GT World/Pan Euro/DTM/Japan/JGTC and
+  more, honest "to verify" slots elsewhere.
+- Manufacturer logo audit: McLaren added from Simple Icons; uniform
+  round typographic badge for makes with no freely licensed vector.
+
 ## 1.3.0 - 2026-12-26
 - Radical simplification: 5-destination bottom navigation (Home,
   Garage, Events, Licenses, More with Advice/Log/Backup/Tutorial).

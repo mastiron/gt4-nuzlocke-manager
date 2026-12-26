@@ -3,7 +3,7 @@ import {
   siChevrolet, siChrysler, siCitroen, siFiat, siFord, siHonda, siHyundai,
   siInfiniti, siMg, siMini, siMitsubishi, siNike, siNissan, siOpel,
   siPeugeot, siRenault, siSeat, siSubaru, siSuzuki, siToyota, siVolkswagen,
-  siVolvo, siMazda,
+  siVolvo, siMazda, siMclaren,
 } from 'simple-icons';
 import { manufacturerHue, manufacturerInitials } from '../domain/carVisual';
 import type { CatalogCar } from '../domain/types';
@@ -36,6 +36,7 @@ const LOGOS: Record<string, SimpleIcon> = {
   Hyundai: siHyundai,
   Infiniti: siInfiniti,
   Mazda: siMazda,
+  McLaren: siMclaren,
   MG: siMg,
   MINI: siMini,
   Mitsubishi: siMitsubishi,
