@@ -72,6 +72,7 @@ export function adviseUpgrades(params: {
   catalogCar: CatalogCar;
   event: GameEvent;
   targetASpecPoints?: number;
+  locale?: 'en' | 'it';
 }): UpgradeAdvice {
   const { garageCar, catalogCar, event } = params;
   const target = params.targetASpecPoints ?? 100;
@@ -212,7 +213,7 @@ export function adviseUpgrades(params: {
     needsSurfaceTires,
     steps: verdict === 'competitive' ? steps.slice(0, 2) : steps,
     belowTargetFromStep,
-    setup: setupAdvice(drivetrain, surface, kg),
+    setup: setupAdvice(drivetrain, surface, kg, params.locale ?? 'en'),
   };
 }
 
@@ -226,64 +227,68 @@ export function setupAdvice(
   drivetrain: string,
   surface: GameEvent['surface'],
   weightKg: number | null,
+  locale: 'en' | 'it' = 'en',
 ): SetupAdvice[] {
+  const it = locale === 'it';
   const rally = surface === 'Dirt' || surface === 'Snow';
   const light = weightKg !== null && weightKg < 1000;
   if (rally) {
     return [
-      { code: 'tires', value: surface === 'Snow' ? 'Snow' : 'Dirt' },
-      { code: 'rideHeight', value: 'high (+20-40 mm vs tarmac)' },
+      { code: 'tires', value: surface === 'Snow' ? (it ? 'Neve' : 'Snow') : (it ? 'Terra' : 'Dirt') },
+      { code: 'rideHeight', value: it ? 'Alta (+20-40 mm vs asfalto)' : 'high (+20-40 mm vs tarmac)' },
       { code: 'springs', value: light ? 'F 4.5-6.0 / R 3.0-4.5 kg/mm' : 'F 6.0-8.0 / R 4.5-6.5 kg/mm' },
-      { code: 'dampers', value: 'bound 2-3 / rebound 4-6' },
+      { code: 'dampers', value: it ? 'Compressione 2-3 / Estensione 4-6' : 'Bound 2-3 / Rebound 4-6' },
       { code: 'camber', value: 'F 1.0-1.5 / R 0.5-1.0' },
-      { code: 'toe', value: 'F 0 / R 0 to +0.5 (rotation)' },
-      { code: 'stabilizers', value: '1-2 / 1-2 (soft, let it roll)' },
-      { code: 'gearing', value: 'short: autoset low, top speed ~180-200 km/h' },
-      { code: 'lsd', value: drivetrain === 'FF' ? 'initial 5 / accel 25-35 / decel 5-10' : 'initial 5-10 / accel 30-40 / decel 10-15' },
-      { code: 'brakes', value: '3 / 3, raise until lock-up' },
+      { code: 'toe', value: it ? 'F 0 / R 0..+0.5 (rotazione)' : 'F 0 / R 0..+0.5 (rotation)' },
+      { code: 'stabilizers', value: it ? '1-2 / 1-2 (morbide)' : '1-2 / 1-2 (soft)' },
+      { code: 'gearing', value: it ? 'Corti: autoset basso, max ~180-200 km/h' : 'Short: low autoset, top speed ~180-200 km/h' },
+      { code: 'lsd', value: drivetrain === 'FF'
+          ? (it ? 'Iniziale 5 / Accel. 25-35 / Decel. 5-10' : 'Initial 5 / Accel 25-35 / Decel 5-10')
+          : (it ? 'Iniziale 5-10 / Accel. 30-40 / Decel. 10-15' : 'Initial 5-10 / Accel 30-40 / Decel 10-15') },
+      { code: 'brakes', value: it ? '3 / 3, alza finché blocca' : '3 / 3, raise until lock-up' },
     ];
   }
   const byDrive: Record<string, Partial<Record<string, string>>> = {
     FF: {
       springs: light ? 'F 6.5-8.5 / R 3.0-5.5 kg/mm' : 'F 8.5-10.5 / R 5.5-7.5 kg/mm',
       camber: 'F 2.5-3.5 / R 1.0-1.5',
-      toe: 'F -0.5..0 / R +0.5..+1.0 (help rotation)',
-      stabilizers: 'F 2-3 / R 4-6 (stiffer rear)',
-      lsd: 'initial 5 / accel 25-35 / decel 5-10',
+      toe: it ? 'F -0.5..0 / R +0.5..+1.0 (rotazione)' : 'F -0.5..0 / R +0.5..+1.0 (rotation)',
+      stabilizers: it ? 'F 2-3 / R 4-6 (post. rigida)' : 'F 2-3 / R 4-6 (stiffer rear)',
+      lsd: it ? 'Iniziale 5 / Accel. 25-35 / Decel. 5-10' : 'Initial 5 / Accel 25-35 / Decel 5-10',
     },
     FR: {
       springs: light ? 'F 6.0-8.0 / R 4.5-6.5 kg/mm' : 'F 8.0-11.0 / R 6.0-9.0 kg/mm',
       camber: 'F 2.5-3.0 / R 1.5-2.0',
-      toe: 'F 0 / R +0.5 (stability on power)',
+      toe: it ? 'F 0 / R +0.5 (stabilità)' : 'F 0 / R +0.5 (stability)',
       stabilizers: 'F 3-4 / R 2-3',
-      lsd: 'initial 5-10 / accel 30-40 / decel 10-15',
+      lsd: it ? 'Iniziale 5-10 / Accel. 30-40 / Decel. 10-15' : 'Initial 5-10 / Accel 30-40 / Decel 10-15',
     },
     MR: {
       springs: light ? 'F 5.5-7.5 / R 7.0-9.0 kg/mm' : 'F 7.0-9.0 / R 9.0-12.0 kg/mm',
       camber: 'F 2.0-2.5 / R 1.5-2.0',
-      toe: 'F 0 / R +1.0..+1.5 (calm the rear)',
+      toe: it ? 'F 0 / R +1.0..+1.5 (calma il retrotreno)' : 'F 0 / R +1.0..+1.5 (calm rear)',
       stabilizers: 'F 3-4 / R 2-3',
-      lsd: 'initial 10 / accel 30-40 / decel 15-20',
+      lsd: it ? 'Iniziale 10 / Accel. 30-40 / Decel. 15-20' : 'Initial 10 / Accel 30-40 / Decel 15-20',
     },
     '4WD': {
       springs: light ? 'F 6.5-8.5 / R 5.0-7.0 kg/mm' : 'F 8.5-11.0 / R 7.0-9.5 kg/mm',
       camber: 'F 2.5-3.0 / R 1.0-1.5',
       toe: 'F -0.5..0 / R +0.5',
-      stabilizers: 'F 2-3 / R 4-5 (fight understeer)',
-      lsd: 'front mild, rear accel 30-40; VCD 25-35% front',
+      stabilizers: it ? 'F 2-3 / R 4-5 (meno sottosterzo)' : 'F 2-3 / R 4-5 (less understeer)',
+      lsd: it ? 'Ant. leggero, post. accel. 30-40; VCD 25-35% ant.' : 'Front mild, rear accel 30-40; VCD 25-35% front',
     },
   };
   const d = byDrive[drivetrain] ?? byDrive.FR;
   return [
-    { code: 'rideHeight', value: 'stock -40 mm (or min +10-15 mm)' },
+    { code: 'rideHeight', value: it ? 'Stock -40 mm (o min +10-15 mm)' : 'Stock -40 mm (or min +10-15 mm)' },
     { code: 'springs', value: d.springs ?? '' },
-    { code: 'dampers', value: 'bound 3 / rebound 6 front, bound 2-3 / rebound 4-6 rear' },
+    { code: 'dampers', value: it ? 'Ant. compr. 3 / est. 6, post. compr. 2-3 / est. 4-6' : 'Front bound 3 / rebound 6, rear bound 2-3 / rebound 4-6' },
     { code: 'camber', value: d.camber ?? '' },
     { code: 'toe', value: d.toe ?? '' },
     { code: 'stabilizers', value: d.stabilizers ?? '' },
-    { code: 'gearing', value: 'autoset so top gear just reaches top speed at braking point; final drive +0.1-0.3 shorter on tight tracks' },
+    { code: 'gearing', value: it ? 'Autoset: ultima marcia al limite in frenata; finale +0.1-0.3 sui circuiti corti' : 'Autoset: top gear at limit at braking point; final +0.1-0.3 on tight tracks' },
     { code: 'lsd', value: d.lsd ?? '' },
-    { code: 'brakes', value: '3 / 3, raise until lock-up, rear +1 for rotation' },
-    { code: 'aids', value: 'ASM 0/0, TCS 0-1 (FF/4WD) or 1-2 (FR/MR high power)' },
+    { code: 'brakes', value: it ? '3 / 3, alza finché blocca; post. +1 per ruotare' : '3 / 3, raise until lock-up; rear +1 to rotate' },
+    { code: 'aids', value: it ? 'ASM 0/0, TCS 0-1 (FF/4WD) o 1-2 (FR/MR potenti)' : 'ASM 0/0, TCS 0-1 (FF/4WD) or 1-2 (powerful FR/MR)' },
   ];
 }

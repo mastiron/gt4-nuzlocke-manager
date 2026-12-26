@@ -63,6 +63,35 @@ function parsePositiveOrNull(raw: string): number | null {
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
+/** Parts grouped the way a player thinks: engine, transmission, chassis, tires. */
+const PART_GROUPS: Array<{ key: MessageKey; ids: string[] }> = [
+  { key: 'parts.groupEngine', ids: ['engine', 'turbo', 'supercharger', 'ecu', 'intake', 'exhaust', 'intercooler', 'portPolish', 'engineBalancing', 'displacementUp', 'nitrous'] },
+  { key: 'parts.groupTransmission', ids: ['transmission', 'lsd', 'clutch', 'flywheel', 'carbonDriveshaft', 'vcd', 'awdSwap'] },
+  { key: 'parts.groupChassis', ids: ['weight', 'suspension', 'brakes', 'brakeController', 'wing', 'rollCage', 'rigidity'] },
+  { key: 'parts.groupTires', ids: [] },
+];
+
+function partOptionLabel(
+  opt: string,
+  kind: 'stage' | 'level' | 'toggle',
+  t: (key: MessageKey, params?: Record<string, string | number>) => string,
+): string {
+  if (kind === 'stage') return opt === '0' ? t('garage.stock') : t('garage.stage', { stage: opt });
+  switch (opt) {
+    case 'stock': return t('garage.stock');
+    case 'sports': return t('parts.levelSports');
+    case 'semi': return t('parts.levelSemi');
+    case 'full': return t('parts.levelFull');
+    case 'close': return t('parts.levelClose');
+    case 'superClose': return t('parts.levelSuperClose');
+    case 'racing': return t('parts.exhaustRacing');
+    case '1way': return t('parts.lsd1way');
+    case '1.5way': return t('parts.lsd15way');
+    case '2way': return t('parts.lsd2way');
+    default: return opt;
+  }
+}
+
 interface GaragePanelProps {
   catalog: CatalogCar[];
   garage: GarageCar[];
@@ -213,12 +242,10 @@ export function GaragePanel({
                     <span className={`tag ${cat.verificationStatus}`}>
                       {t(VERIFICATION_KEYS[cat.verificationStatus])}
                     </span>
-                    <span className="tag">{cat.region}</span>
                     {(car.upgrades.awdSwapSpecII || cat.drivetrain !== 'Unknown') && (
                       <span className="tag">{car.upgrades.awdSwapSpecII ? '4WD (Swap)' : cat.drivetrain}</span>
                     )}
                     {cat.aspiration !== 'Unknown' && <span className="tag">{cat.aspiration}</span>}
-                    <span className="tag">{cat.carClass}</span>
                     {cat.isSpecIINewV110 && <span className="tag gold">{t('garage.newV110')}</span>}
                   </div>
 
@@ -239,7 +266,7 @@ export function GaragePanel({
                   <div className="upgrade-recommended" aria-label={t('upgrade.recommendedTitle')}>
                     <strong>{t('upgrade.recommendedTitle')}</strong>
                     {(() => {
-                      const recs = recommendNextUpgrades(car, cat, 5);
+                      const recs = recommendNextUpgrades(car, cat, 3);
                       return recs.length === 0 ? (
                         <div className="muted">{t('upgrade.recommendedEmpty')}</div>
                       ) : (
@@ -252,7 +279,7 @@ export function GaragePanel({
                                   {def ? t(`parts.${def.labelKey}` as MessageKey) : r.partId}
                                   {def?.kind === 'stage' ? ` ${t('garage.stage', { stage: r.nextValue })}` : ''}
                                   {' · '}{t(`upgrade.reason.${r.reasonCode}` as MessageKey)}
-                                  {r.status === 'verify' ? ` (${t('parts.statusVerify')})` : ''}
+                                  {r.status === 'verify' ? ` · ${t('parts.statusVerify')}` : ''}
                                 </span>
                                 {r.projectedHp !== null && r.projectedWeightKg !== null && (
                                   <span className="upgrade-step-projection">
@@ -292,176 +319,173 @@ export function GaragePanel({
                   </div>
 
                   {isEditing && (
-                    <div style={{ borderTop: '1px solid rgba(148,163,184,0.18)', paddingTop: 10 }}>
-                      <p className="muted" style={{ marginTop: 0, fontSize: '0.8rem' }}>
-                        {t('garage.upgradeHint')}
-                      </p>
-                      <div className="form-row">
-                        <div className="field">
-                          <label>{t('garage.currentHp')}</label>
-                          <input
-                            type="number"
-                            min={1}
-                            value={car.currentHp ?? ''}
-                            placeholder="240"
-                            onChange={(e) =>
-                              onUpdateCar({
-                                ...car,
-                                currentHp: parsePositiveOrNull(e.target.value),
-                                specsManualOverride: true,
-                              })
-                            }
-                          />
-                        </div>
-                        <div className="field">
-                          <label>{t('garage.currentWeight')}</label>
-                          <input
-                            type="number"
-                            min={1}
-                            value={car.currentWeightKg ?? ''}
-                            placeholder="1150"
-                            onChange={(e) =>
-                              onUpdateCar({
-                                ...car,
-                                currentWeightKg: parsePositiveOrNull(e.target.value),
-                                specsManualOverride: true,
-                              })
-                            }
-                          />
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="field">
-                          <label>{t('garage.torqueLabel')}</label>
-                          <input type="number" min={1} value={car.currentTorqueNm ?? ''} placeholder="250"
-                            onChange={(e) => onUpdateCar({ ...car, currentTorqueNm: parsePositiveOrNull(e.target.value) })} />
-                        </div>
-                        <div className="field" style={{ justifyContent: 'flex-end' }}>
-                          <label className="checkbox-inline">
+                    <div className="setup-editor">
+                      <p className="muted setup-hint">{t('garage.upgradeHint')}</p>
+                      {(() => {
+                        const fitted = PART_CATALOG.filter((def) => {
+                          const v = def.get(car);
+                          return v !== '0' && v !== 'stock' && v !== 'false';
+                        }).length;
+                        return (
+                          <p className="parts-summary">
+                            {fitted > 0
+                              ? t('parts.installedSummary', { count: fitted })
+                              : t('parts.noneFitted')}
+                          </p>
+                        );
+                      })()}
+
+                      {PART_GROUPS.map((group, groupIdx) => (
+                        <details key={group.key} className="parts-group" open={groupIdx === 0}>
+                          <summary className="parts-group-summary">
+                            {t(group.key)}
+                            <span className="muted">
+                              {' · '}
+                              {group.ids.filter((id) => {
+                                const def = PART_CATALOG.find((d) => d.id === id);
+                                if (!def) return false;
+                                const v = def.get(car);
+                                return v !== '0' && v !== 'stock' && v !== 'false';
+                              }).length}
+                            </span>
+                          </summary>
+                          <div className="parts-list">
+                            {group.ids.map((id) => {
+                              const def = PART_CATALOG.find((d) => d.id === id);
+                              if (!def) return null;
+                              const status = def.status(cat, car);
+                              const disabled = status === 'unavailable' || status === 'factory';
+                              const value = def.get(car);
+                              const label = t(`parts.${def.labelKey}` as MessageKey);
+                              const statusLabel = t(
+                                `parts.status${status[0].toUpperCase()}${status.slice(1)}` as MessageKey,
+                              );
+                              return (
+                                <div key={def.id} className={`part-row${disabled ? ' part-row-disabled' : ''}`}>
+                                  <div className="part-row-head">
+                                    <span className="part-name">{label}</span>
+                                    <span className={`status-chip status-${status}`}>{statusLabel}</span>
+                                  </div>
+                                  {def.kind === 'toggle' ? (
+                                    <label className="part-toggle">
+                                      <input
+                                        type="checkbox"
+                                        disabled={disabled}
+                                        checked={status === 'factory' ? true : value === 'true'}
+                                        onChange={(e) => onUpdateCar(def.set(car, String(e.target.checked)))}
+                                      />
+                                      <span>{status === 'factory' || value === 'true' ? t('common.fitted') : t('common.notFitted')}</span>
+                                    </label>
+                                  ) : (
+                                    <select
+                                      className="part-select"
+                                      aria-label={label}
+                                      disabled={disabled}
+                                      value={status === 'factory' ? def.options![def.options!.length - 1] : value}
+                                      onChange={(e) => onUpdateCar(def.set(car, e.target.value))}
+                                    >
+                                      {def.options!.map((opt) => (
+                                        <option key={opt} value={opt}>
+                                          {partOptionLabel(opt, def.kind, t)}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  )}
+                                </div>
+                              );
+                            })}
+                            {group.key === 'parts.groupTires' && (
+                              <>
+                                <div className="part-row">
+                                  <div className="part-row-head">
+                                    <span className="part-name">{t('garage.frontTiresLabel')}</span>
+                                  </div>
+                                  <select
+                                    className="part-select"
+                                    aria-label={t('garage.frontTiresLabel')}
+                                    value={car.frontTire}
+                                    onChange={(e) => onUpdateCar({ ...car, frontTire: e.target.value as TireCompound })}
+                                  >
+                                    {TIRE_OPTIONS.map((tire) => (
+                                      <option key={tire} value={tire}>{getTireLabel(tire, locale)}</option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div className="part-row">
+                                  <div className="part-row-head">
+                                    <span className="part-name">{t('garage.rearTiresLabel')}</span>
+                                  </div>
+                                  <select
+                                    className="part-select"
+                                    aria-label={t('garage.rearTiresLabel')}
+                                    value={car.rearTire}
+                                    onChange={(e) => onUpdateCar({ ...car, rearTire: e.target.value as TireCompound })}
+                                  >
+                                    {TIRE_OPTIONS.map((tire) => (
+                                      <option key={tire} value={tire}>{getTireLabel(tire, locale)}</option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </>
+                            )}
+                            {group.key === 'parts.groupChassis' && (
+                              <div className="part-row">
+                                <div className="part-row-head">
+                                  <span className="part-name">{t('garage.downforce')}</span>
+                                </div>
+                                <input
+                                  className="part-select"
+                                  aria-label={t('garage.downforce')}
+                                  type="number"
+                                  min={0}
+                                  max={100}
+                                  value={car.downforceLevel}
+                                  onChange={(e) =>
+                                    onUpdateCar({
+                                      ...car,
+                                      downforceLevel: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                                    })
+                                  }
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </details>
+                      ))}
+
+                      <details className="parts-group">
+                        <summary className="parts-group-summary">{t('garage.valuesTitle')}</summary>
+                        <div className="parts-list">
+                          <div className="part-row">
+                            <div className="part-row-head"><span className="part-name">{t('garage.currentHp')}</span></div>
+                            <input className="part-select" type="number" min={1} value={car.currentHp ?? ''} placeholder="240"
+                              onChange={(e) => onUpdateCar({ ...car, currentHp: parsePositiveOrNull(e.target.value), specsManualOverride: true })} />
+                          </div>
+                          <div className="part-row">
+                            <div className="part-row-head"><span className="part-name">{t('garage.currentWeight')}</span></div>
+                            <input className="part-select" type="number" min={1} value={car.currentWeightKg ?? ''} placeholder="1150"
+                              onChange={(e) => onUpdateCar({ ...car, currentWeightKg: parsePositiveOrNull(e.target.value), specsManualOverride: true })} />
+                          </div>
+                          <div className="part-row">
+                            <div className="part-row-head"><span className="part-name">{t('garage.torqueLabel')}</span></div>
+                            <input className="part-select" type="number" min={1} value={car.currentTorqueNm ?? ''} placeholder="250"
+                              onChange={(e) => onUpdateCar({ ...car, currentTorqueNm: parsePositiveOrNull(e.target.value) })} />
+                          </div>
+                          <label className="part-toggle">
                             <input type="checkbox" checked={specs.manualOverride}
                               onChange={(e) => onUpdateCar({ ...car, specsManualOverride: e.target.checked })} />
-                            {t('garage.manualOverride')}
+                            <span>{t('garage.manualOverride')}</span>
                           </label>
+                          {specs.partsHpRange && specs.partsWeightRange && (
+                            <p className="muted setup-hint">
+                              {t('garage.partsEstimate', {
+                                hpRange: `${specs.partsHpRange[0]}–${specs.partsHpRange[1]}`,
+                                kgRange: `${specs.partsWeightRange[0]}–${specs.partsWeightRange[1]}`,
+                              })}
+                            </p>
+                          )}
                         </div>
-                      </div>
-                      {specs.partsHpRange && specs.partsWeightRange && (
-                        <p className="muted" style={{ fontSize: '0.78rem' }}>
-                          {t('garage.partsEstimate', {
-                            hpRange: `${specs.partsHpRange[0]}–${specs.partsHpRange[1]}`,
-                            kgRange: `${specs.partsWeightRange[0]}–${specs.partsWeightRange[1]}`,
-                          })}
-                        </p>
-                      )}
-                      <div className="form-row">
-                        <div className="field">
-                          <label>{t('garage.frontTiresLabel')}</label>
-                          <select
-                            value={car.frontTire}
-                            onChange={(e) =>
-                              onUpdateCar({ ...car, frontTire: e.target.value as TireCompound })
-                            }
-                          >
-                            {TIRE_OPTIONS.map((tire) => (
-                              <option key={tire} value={tire}>{getTireLabel(tire, locale)}</option>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="field">
-                          <label>{t('garage.rearTiresLabel')}</label>
-                          <select
-                            value={car.rearTire}
-                            onChange={(e) =>
-                              onUpdateCar({ ...car, rearTire: e.target.value as TireCompound })
-                            }
-                          >
-                            {TIRE_OPTIONS.map((tire) => (
-                              <option key={tire} value={tire}>{getTireLabel(tire, locale)}</option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="field">
-                          <label>{t('garage.downforce')}</label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={100}
-                            value={car.downforceLevel}
-                            onChange={(e) =>
-                              onUpdateCar({
-                                ...car,
-                                downforceLevel: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
-                              })
-                            }
-                          />
-                        </div>
-                        <div className="field">
-                          <label>{t('garage.weightReduction')}</label>
-                          <select
-                            value={car.upgrades.weightReductionStage}
-                            onChange={(e) =>
-                              onUpdateCar({
-                                ...car,
-                                upgrades: {
-                                  ...car.upgrades,
-                                  weightReductionStage: Number(e.target.value) as 0 | 1 | 2 | 3,
-                                },
-                              })
-                            }
-                          >
-                            <option value={0}>{t('garage.stock')}</option>
-                            <option value={1}>{t('garage.stage', { stage: 1 })}</option>
-                            <option value={2}>{t('garage.stage', { stage: 2 })}</option>
-                            <option value={3}>{t('garage.stage', { stage: 3 })}</option>
-                          </select>
-                        </div>
-                      </div>
-                      <h4 style={{ margin: '10px 0 6px' }}>{t('garage.partsTitle')}</h4>
-                      <div className="parts-grid">
-                        {PART_CATALOG.map((def) => {
-                          const status = def.status(cat, car);
-                          const disabled = status === 'unavailable' || status === 'factory';
-                          const value = def.get(car);
-                          const label = t(`parts.${def.labelKey}` as MessageKey);
-                          const statusLabel = t(`parts.status${status[0].toUpperCase()}${status.slice(1)}` as MessageKey);
-                          if (def.kind === 'toggle') {
-                            return (
-                              <label key={def.id} className="checkbox-inline part-row">
-                                <input type="checkbox" disabled={disabled}
-                                  checked={status === 'factory' ? true : value === 'true'}
-                                  onChange={(e) => onUpdateCar(def.set(car, String(e.target.checked)))} />
-                                {label} <span className="muted">({statusLabel})</span>
-                              </label>
-                            );
-                          }
-                          return (
-                            <div key={def.id} className="field part-row">
-                              <label>{label} <span className="muted">({statusLabel})</span></label>
-                              <select disabled={disabled} value={status === 'factory' ? def.options![def.options!.length - 1] : value}
-                                onChange={(e) => onUpdateCar(def.set(car, e.target.value))}>
-                                {def.options!.map((opt) => (
-                                  <option key={opt} value={opt}>
-                                    {def.kind === 'stage'
-                                      ? opt === '0' ? t('garage.stock') : t('garage.stage', { stage: opt })
-                                      : opt === 'stock' ? t('garage.stock')
-                                      : opt === 'sports' ? t('parts.levelSports')
-                                      : opt === 'semi' ? t('parts.levelSemi')
-                                      : opt === 'full' ? t('parts.levelFull')
-                                      : opt === 'close' ? t('parts.levelClose')
-                                      : opt === 'superClose' ? t('parts.levelSuperClose')
-                                      : opt === 'racing' ? t('parts.exhaustRacing')
-                                      : opt === '1way' ? t('parts.lsd1way')
-                                      : opt === '1.5way' ? t('parts.lsd15way')
-                                      : opt === '2way' ? t('parts.lsd2way')
-                                      : opt}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                          );
-                        })}
-                      </div>
+                      </details>
                     </div>
                   )}
                 </div>

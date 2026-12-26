@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MapPin, Award, Car, Flag, Wrench, ScrollText, Settings } from 'lucide-react';
+import { Home, Award, Car, Flag, Wrench, ScrollText, Settings, Ellipsis, GraduationCap, ChevronRight } from 'lucide-react';
 import { CATALOG_CARS } from './data/cars';
 import { GAME_EVENTS } from './data/events';
 import { DATASET_META } from './data/meta';
@@ -542,15 +542,19 @@ export function App() {
     return { ok: true };
   }
 
+  // Five destinations only: Advice, Log, Backup and Tutorial live
+  // inside "More", so bottom-bar labels never overlap on a phone.
   const navItems: Array<{ id: AppTab; label: string; icon: React.ReactNode }> = [
-    { id: 'map', label: 'GT Mode', icon: <MapPin size={20} /> },
-    { id: 'licenses', label: t('nav.licenses'), icon: <Award size={20} /> },
-    { id: 'garage', label: t('nav.garage'), icon: <Car size={20} /> },
-    { id: 'events', label: t('nav.events'), icon: <Flag size={20} /> },
-    { id: 'engineer', label: 'Race Engineer', icon: <Wrench size={20} /> },
-    { id: 'log', label: t('nav.log'), icon: <ScrollText size={20} /> },
-    { id: 'settings', label: t('nav.settings'), icon: <Settings size={20} /> },
+    { id: 'map', label: t('nav.map'), icon: <Home size={22} /> },
+    { id: 'garage', label: t('nav.garage'), icon: <Car size={22} /> },
+    { id: 'events', label: t('nav.events'), icon: <Flag size={22} /> },
+    { id: 'licenses', label: t('nav.licenses'), icon: <Award size={22} /> },
+    { id: 'more', label: t('nav.more'), icon: <Ellipsis size={22} /> },
   ];
+  const navActive = (id: AppTab) =>
+    id === 'more'
+      ? ['more', 'engineer', 'log', 'settings'].includes(activeTab)
+      : activeTab === id;
 
   return (
     <div className="app-shell">
@@ -586,8 +590,8 @@ export function App() {
           <button
             key={item.id}
             type="button"
-            className={`nav-btn ${activeTab === item.id ? 'active' : ''}`}
-            aria-current={activeTab === item.id ? 'page' : undefined}
+            className={`nav-btn ${navActive(item.id) ? 'active' : ''}`}
+            aria-current={navActive(item.id) ? 'page' : undefined}
             onClick={() => setActiveTab(item.id)}
           >
             {item.icon} {item.label}
@@ -674,6 +678,37 @@ export function App() {
                   setActiveTab('engineer');
                 }}
               />
+            )}
+            {activeTab === 'more' && (
+              <section className="panel">
+                <div className="panel-header">
+                  <h2 className="panel-title">{t('more.title')}</h2>
+                </div>
+                <div className="more-menu">
+                  {([
+                    { id: 'engineer' as AppTab, icon: <Wrench size={22} />, title: t('nav.engineer'), desc: t('more.engineerDesc') },
+                    { id: 'log' as AppTab, icon: <ScrollText size={22} />, title: t('nav.log'), desc: t('more.logDesc') },
+                    { id: 'settings' as AppTab, icon: <Settings size={22} />, title: t('nav.settings'), desc: t('more.settingsDesc') },
+                  ]).map((item) => (
+                    <button key={item.id} type="button" className="more-item" onClick={() => setActiveTab(item.id)}>
+                      <span className="more-item-icon">{item.icon}</span>
+                      <span className="more-item-text">
+                        <span className="more-item-title">{item.title}</span>
+                        <span className="more-item-desc">{item.desc}</span>
+                      </span>
+                      <ChevronRight size={20} className="more-item-chevron" />
+                    </button>
+                  ))}
+                  <button type="button" className="more-item" onClick={() => setShowTutorial(true)}>
+                    <span className="more-item-icon"><GraduationCap size={22} /></span>
+                    <span className="more-item-text">
+                      <span className="more-item-title">{t('more.tutorial')}</span>
+                      <span className="more-item-desc">{t('more.tutorialDesc')}</span>
+                    </span>
+                    <ChevronRight size={20} className="more-item-chevron" />
+                  </button>
+                </div>
+              </section>
             )}
             {activeTab === 'engineer' && (
               <RaceEngineerPanel

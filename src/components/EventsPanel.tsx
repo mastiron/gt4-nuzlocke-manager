@@ -1,16 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Flag, CheckCircle2, Trophy, ArrowLeft } from 'lucide-react';
-import { useI18n, type MessageKey } from '../i18n';
+import { Flag, CheckCircle2, ArrowLeft, Search, Wrench } from 'lucide-react';
+import { useI18n } from '../i18n';
 import { localizeEventNote } from '../i18n/dataNotes';
 import { groupEventsByCategory } from '../domain/carVisual';
-import type { CatalogCar, EventCategory, EventProgress, GameEvent, GarageCar, VerificationStatus } from '../domain/types';
+import type { CatalogCar, EventCategory, EventProgress, GameEvent, GarageCar } from '../domain/types';
 import { RecordRaceForm, type RecordRaceParams } from './RecordRaceForm';
-
-const VERIFICATION_KEYS: Record<VerificationStatus, MessageKey> = {
-  verified: 'common.verified',
-  partial: 'common.partial',
-  unverified: 'common.unverified',
-};
+import { CategoryCover, EventCover } from './EventCover';
 
 interface EventsPanelProps {
   events: GameEvent[];
@@ -23,9 +18,9 @@ interface EventsPanelProps {
 }
 
 /**
- * Events as category tiles first (with completion progress), then readable
- * event cards for the chosen category. Search jumps across all categories.
- * Cards replace the old wide table, which was hard to read on phones.
+ * Events as a cover gallery, like a game shelf:
+ * categories (covers) -> events (covers) -> detail with the actions.
+ * Search at the top jumps straight to matching covers.
  */
 export function EventsPanel({
   events,
@@ -40,97 +35,137 @@ export function EventsPanel({
   const [category, setCategory] = useState<EventCategory | 'ALL' | null>(null);
   const [onlyPending, setOnlyPending] = useState(false);
   const [search, setSearch] = useState('');
-  const [recordingId, setRecordingId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
 
   const completedIds = useMemo(
     () => new Set(eventProgress.filter((p) => p.completed).map((p) => p.eventId)),
     [eventProgress],
   );
-  const groups = useMemo(
-    () => groupEventsByCategory(events, completedIds),
-    [events, completedIds],
-  );
+  const groups = useMemo(() => groupEventsByCategory(events, completedIds), [events, completedIds]);
 
   const query = search.trim().toLowerCase();
   const showList = category !== null || query.length > 0;
 
-  const filtered = useMemo(() => {
-    return events.filter((e) => {
-      if (!query && category && category !== 'ALL' && e.category !== category) return false;
-      const prog = eventProgress.find((p) => p.eventId === e.id);
-      if (onlyPending && prog?.completed) return false;
-      if (query && !e.name.toLowerCase().includes(query) && !e.category.toLowerCase().includes(query)) return false;
-      return true;
-    });
-  }, [events, eventProgress, category, onlyPending, query]);
+  const filtered = useMemo(
+    () =>
+      events.filter((e) => {
+        if (!query && category && category !== 'ALL' && e.category !== category) return false;
+        if (onlyPending && completedIds.has(e.id)) return false;
+        if (query && !e.name.toLowerCase().includes(query) && !e.category.toLowerCase().includes(query)) return false;
+        return true;
+      }),
+    [events, category, onlyPending, query, completedIds],
+  );
+
+  const selected = selectedId ? events.find((e) => e.id === selectedId) : undefined;
+  const selectedProg = selected ? eventProgress.find((p) => p.eventId === selected.id) : undefined;
+
+  if (selected) {
+    return (
+      <section className="panel">
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setSelectedId(null);
+            setRecording(false);
+          }}
+        >
+          <ArrowLeft size={16} /> {t('events.allCategories')}
+        </button>
+        <div style={{ marginTop: 14 }}>
+          <EventCover event={selected} completed={selectedProg?.completed} large />
+        </div>
+        <div className="event-detail-meta">
+          <span className="pill">
+            {t('events.colLicense')}: {selected.licenseRequired === 'None' ? t('common.none') : selected.licenseRequired}
+          </span>
+          <span className="pill">{t('events.races', { count: selected.racesCount })}</span>
+          {selectedProg?.completed ? (
+            <span className="pill ok">
+              <CheckCircle2 size={13} /> {t('events.completed')}
+              {selectedProg.bestASpecPoints !== undefined ? ` · ${selectedProg.bestASpecPoints} pt` : ''}
+            </span>
+          ) : (
+            <span className="pill">{t('events.todo')}</span>
+          )}
+        </div>
+        <p className="muted">
+          {localizeEventNote(selected.regulations.notes, locale) ?? t('events.freeRegulation')}
+        </p>
+        <p className="muted">
+          {t('events.colOpponents')}:{' '}
+          {selected.typicalOpponentHp !== null ? `~${selected.typicalOpponentHp} HP` : t('common.na')}
+          {selected.typicalOpponentWeightKg !== null ? ` / ~${selected.typicalOpponentWeightKg} kg` : ''}{' '}
+          ({t('events.opponentEstimateNote')})
+        </p>
+        <button type="button" className="btn primary btn-block" onClick={() => setRecording(!recording)}>
+          {t('events.recordRace')}
+        </button>
+        {recording && (
+          <RecordRaceForm
+            eventId={selected.id}
+            garage={garage}
+            catalog={catalog}
+            onRecordRace={onRecordRace}
+            onDone={() => setRecording(false)}
+          />
+        )}
+        <div className="event-actions" style={{ marginTop: 10 }}>
+          <button type="button" className="btn" onClick={() => onSendToEngineer(selected.id)}>
+            <Wrench size={15} /> {t('events.analyze')}
+          </button>
+          <button type="button" className="btn" onClick={() => onToggleCompleted(selected.id)}>
+            {selectedProg?.completed ? t('events.reopen') : t('events.markFirst')}
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="panel">
       <div className="panel-header">
         <h2 className="panel-title">
-          <Flag size={18} color="var(--md-primary)" /> {t('events.title')}
+          <Flag size={18} /> {t('events.title')}
         </h2>
-        <span className="pill gold">{t('events.shown', { count: showList ? filtered.length : events.length })}</span>
+        <span className="pill gold">{completedIds.size}/{events.length}</span>
       </div>
 
-      <div className="form-row">
-        <div className="field">
-          <label>{t('events.searchLabel')}</label>
-          <input
-            type="search"
-            inputMode="search"
-            placeholder={t('events.searchPlaceholder')}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <div className="field" style={{ justifyContent: 'flex-end' }}>
-          <label className="checkbox-inline" style={{ paddingBottom: 8 }}>
-            <input
-              type="checkbox"
-              checked={onlyPending}
-              onChange={(e) => setOnlyPending(e.target.checked)}
-            />
-            {t('events.onlyPending')}
-          </label>
-        </div>
+      <div className="search-bar">
+        <Search size={18} aria-hidden="true" />
+        <input
+          type="search"
+          inputMode="search"
+          aria-label={t('events.searchLabel')}
+          placeholder={t('events.searchPlaceholder')}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
       </div>
+      <label className="checkbox-inline">
+        <input type="checkbox" checked={onlyPending} onChange={(e) => setOnlyPending(e.target.checked)} />
+        {t('events.onlyPending')}
+      </label>
 
       {!showList ? (
-        <>
-          <p className="muted picker-hint">{t('events.chooseCategory')}</p>
-          <div className="make-grid">
-            <button type="button" className="make-tile category-tile" onClick={() => setCategory('ALL')}>
-              <span className="make-badge" aria-hidden="true">★</span>
-              <span className="make-name">{t('events.allEvents')}</span>
-              <span className="make-count">
-                {t('events.categoryProgress', { done: completedIds.size, total: events.length })}
+        <div className="cover-grid">
+          <button type="button" className="cover-tile" onClick={() => setCategory('ALL')}>
+            <CategoryCover category={t('events.allEvents')} done={completedIds.size} total={events.length} />
+            <span className="cover-caption">
+              {t('events.categoryProgress', { done: completedIds.size, total: events.length })}
+            </span>
+          </button>
+          {groups.map((g) => (
+            <button key={g.category} type="button" className="cover-tile" onClick={() => setCategory(g.category)}>
+              <CategoryCover category={g.category} done={g.completed} total={g.events.length} />
+              <span className="cover-caption">
+                {t('events.categoryProgress', { done: g.completed, total: g.events.length })}
               </span>
             </button>
-            {groups.map((g) => (
-              <button
-                key={g.category}
-                type="button"
-                className="make-tile category-tile"
-                onClick={() => setCategory(g.category)}
-              >
-                <span className="make-badge" aria-hidden="true">
-                  {g.category.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
-                </span>
-                <span className="make-name">{g.category}</span>
-                <span className="make-count">
-                  {t('events.categoryProgress', { done: g.completed, total: g.events.length })}
-                </span>
-                <span className="progress-bar tile-progress" aria-hidden="true">
-                  <span
-                    className="progress-fill"
-                    style={{ width: `${g.events.length ? (g.completed / g.events.length) * 100 : 0}%` }}
-                  />
-                </span>
-              </button>
-            ))}
-          </div>
-        </>
+          ))}
+        </div>
       ) : (
         <>
           <div className="picker-breadcrumb">
@@ -144,79 +179,38 @@ export function EventsPanel({
             >
               <ArrowLeft size={16} /> {t('events.allCategories')}
             </button>
-            <strong>{query ? t('picker.searchResults', { count: filtered.length }) : category === 'ALL' ? t('events.allEvents') : category}</strong>
+            <strong>
+              {query
+                ? t('picker.searchResults', { count: filtered.length })
+                : category === 'ALL'
+                  ? t('events.allEvents')
+                  : category}
+            </strong>
           </div>
-
           {filtered.length === 0 ? (
             <p className="muted empty-state">{t('picker.noResults')}</p>
           ) : (
-            <div className="model-grid event-grid">
+            <div className="cover-grid">
               {filtered.map((ev) => {
                 const prog = eventProgress.find((p) => p.eventId === ev.id);
                 return (
-                  <article key={ev.id} className={`event-card ${prog?.completed ? 'completed' : ''}`}>
-                    <div className="event-card-head">
-                      <h3>
-                        {ev.isChampionship && <Trophy size={15} color="var(--md-primary)" />} {ev.name}
-                      </h3>
+                  <button key={ev.id} type="button" className="cover-tile" onClick={() => setSelectedId(ev.id)}>
+                    <EventCover event={ev} completed={prog?.completed} />
+                    <span className="cover-caption">
                       {prog?.completed ? (
-                        <span className="pill ok">
-                          <CheckCircle2 size={13} /> {t('events.completed')}
-                          {prog.bestASpecPoints !== undefined ? ` (${prog.bestASpecPoints} pt)` : ''}
-                        </span>
+                        <>
+                          <CheckCircle2 size={14} /> {t('events.completed')}
+                          {prog.bestASpecPoints !== undefined ? ` · ${prog.bestASpecPoints} pt` : ''}
+                        </>
                       ) : (
-                        <span className="pill">{t('events.todo')}</span>
+                        <>
+                          {t('events.colLicense')}: {ev.licenseRequired === 'None' ? t('common.none') : ev.licenseRequired}
+                          {' · '}
+                          {t('events.races', { count: ev.racesCount })}
+                        </>
                       )}
-                    </div>
-                    <div className="tag-row">
-                      <span className="tag gold">{ev.category}</span>
-                      <span className="tag">
-                        {t('events.colLicense')}: {ev.licenseRequired === 'None' ? t('common.none') : ev.licenseRequired}
-                      </span>
-                      <span className="tag">{ev.surface}</span>
-                      <span className={`tag ${ev.verificationStatus}`}>
-                        {t(VERIFICATION_KEYS[ev.verificationStatus])}
-                      </span>
-                    </div>
-                    <p className="muted event-meta">
-                      {t('events.races', { count: ev.racesCount })} ·{' '}
-                      {localizeEventNote(ev.regulations.notes, locale) ?? t('events.freeRegulation')}
-                    </p>
-                    <p className="muted event-meta" title={t('events.opponentEstimateNote')}>
-                      {t('events.colOpponents')}:{' '}
-                      {ev.typicalOpponentHp !== null ? `~${ev.typicalOpponentHp} HP` : t('common.na')}
-                      {ev.typicalOpponentWeightKg !== null ? ` / ~${ev.typicalOpponentWeightKg} kg` : ''}
-                      {' '}({t('events.opponentEstimateNote')})
-                    </p>
-                    <div className="event-actions">
-                      <button type="button" className="btn" onClick={() => onSendToEngineer(ev.id)}>
-                        {t('events.analyze')}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn success"
-                        onClick={() => setRecordingId(recordingId === ev.id ? null : ev.id)}
-                      >
-                        {t('events.recordRace')}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn"
-                        onClick={() => onToggleCompleted(ev.id)}
-                      >
-                        {prog?.completed ? t('events.reopen') : t('events.markFirst')}
-                      </button>
-                    </div>
-                    {recordingId === ev.id && (
-                      <RecordRaceForm
-                        eventId={ev.id}
-                        garage={garage}
-                        catalog={catalog}
-                        onRecordRace={onRecordRace}
-                        onDone={() => setRecordingId(null)}
-                      />
-                    )}
-                  </article>
+                    </span>
+                  </button>
                 );
               })}
             </div>

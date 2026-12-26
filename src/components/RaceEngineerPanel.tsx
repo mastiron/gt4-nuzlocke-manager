@@ -116,8 +116,9 @@ export function RaceEngineerPanel({
       catalogCar: activeCatalogCar,
       event: activeEvent,
       targetASpecPoints: rules.minASpecPoints,
+      locale,
     });
-  }, [activeCar, activeCatalogCar, activeEvent, rules.minASpecPoints]);
+  }, [activeCar, activeCatalogCar, activeEvent, rules.minASpecPoints, locale]);
 
   const analysis = useMemo(() => {
     if (!activeCar || !activeCatalogCar || !activeEvent) return null;
@@ -474,7 +475,7 @@ export function RaceEngineerPanel({
                     {t('upgrade.setupTitle')}
                   </div>
                   <div className="table-wrap">
-                    <table>
+                    <table className="setup-table">
                       <tbody>
                         {upgradeAdvice.setup.map((row) => (
                           <tr key={row.code}>

@@ -6,6 +6,14 @@ functional release). Android `versionCode` is monotonic:
 `1000 + GitHub Actions run number` (android/app/build.gradle), never
 reused or lowered once published, as Play Store requires.
 
+## 1.3.0 - 2026-12-26
+- Radical simplification: 5-destination bottom navigation (Home,
+  Garage, Events, Licenses, More with Advice/Log/Backup/Tutorial).
+- Garage parts form: one column, collapsible Engine/Transmission/
+  Chassis/Tires groups, short eligibility chips, no overflow.
+- Setup advice fully localised (EN/IT), readable one-column table.
+- Home shows next race and team first; less badge noise everywhere.
+
 ## 1.2.0 - 2026-12-26
 - Full GT4 upgrade catalog with stages (turbo 1-5, engine/weight 1-3,
   suspension/transmission/LSD levels, clutch/flywheel, carbon driveshaft,
