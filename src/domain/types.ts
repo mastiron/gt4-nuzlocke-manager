@@ -128,6 +128,15 @@ export interface CarUpgrades {
   awdSwapSpecII: boolean; // New in Spec II v1.10
   customTransmission: boolean; // Does not affect A-Spec points
   suspension: boolean; // Does not affect A-Spec points
+  // Installed parts (optional for backward-compatible backups).
+  intake?: boolean;
+  turboStage?: 0 | 1 | 2 | 3 | 4;
+  supercharger?: boolean;
+  intercooler?: 'stock' | 'sports' | 'racing';
+  brakes?: boolean;
+  lsd?: 'stock' | '1way' | '1.5way' | '2way' | 'full';
+  clutchStage?: 0 | 1 | 2 | 3;
+  flywheelStage?: 0 | 1 | 2 | 3;
 }
 
 export type GarageCarStatus = 'alive' | 'dead' | 'retired';
@@ -154,6 +163,10 @@ export interface GarageCar {
   eliminationReason?: string;
   currentHp: number | null;
   currentWeightKg: number | null;
+  /** User-entered in-game stock torque (Nm); null = unknown, never invented. */
+  currentTorqueNm?: number | null;
+  /** True when HP/weight were typed from the game and win over part estimates. */
+  specsManualOverride?: boolean;
   frontTire: TireCompound;
   rearTire: TireCompound;
   downforceLevel: number; // 0..100
@@ -176,6 +189,10 @@ export interface EventProgress {
   attempts: number;
   prizeClaimedCarId?: string;
   completedAt?: string;
+  /** Completed by hand (toggle), independent of race-log entries. */
+  manualCompleted?: boolean;
+  /** Garage car used for the recorded completion, when known. */
+  completedWithCarId?: string;
 }
 
 export type RaceOutcome = 'win' | 'loss' | 'dnf';
@@ -188,8 +205,9 @@ export interface RaceLogEntry {
   championshipName?: string;
   garageCarId: string;
   carLabel: string;
-  position: number;
-  aspecPoints: number;
+  /** Optional: real finishing position / A-Spec points, when entered. */
+  position?: number;
+  aspecPoints?: number;
   isChampionship: boolean;
   outcome: RaceOutcome;
   causedElimination: boolean;

@@ -18,6 +18,8 @@ import {
   createGarageCarFromCatalog,
   createInitialStarterLicenses,
   DEFAULT_NUZLOCKE_RULES,
+  deleteRaceLog,
+  updateRaceLog,
 } from './domain/nuzlockeRules';
 import { computeRunStats } from './domain/stats';
 import type {
@@ -284,6 +286,7 @@ export function App() {
       ? {
           ...existing,
           completed: !existing.completed,
+          manualCompleted: !existing.completed,
           completedAt: !existing.completed ? now : undefined,
         }
       : {
@@ -291,6 +294,7 @@ export function App() {
           // quelli li registra solo il log gare.
           eventId,
           completed: true,
+          manualCompleted: true,
           attempts: 0,
           completedAt: now,
         };
@@ -304,8 +308,8 @@ export function App() {
   function handleRecordRace(params: {
     eventId: string;
     garageCarId: string;
-    position: number;
-    aspecPoints: number;
+    position?: number;
+    aspecPoints?: number;
     dnf: boolean;
     markEventCompleted: boolean;
     notes?: string;
@@ -349,6 +353,35 @@ export function App() {
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : t('app.unknownError') };
     }
+  }
+
+  function handleDeleteRaceLog(logId: string) {
+    const result = deleteRaceLog({ garage, eventProgress, raceLogs, logId });
+    setGarage(result.garage);
+    setEventProgress(result.eventProgress);
+    setRaceLogs(result.raceLogs);
+    persist(
+      Promise.all([
+        db.garageCars.bulkPut(result.garage),
+        db.eventProgress.bulkPut(result.eventProgress),
+        db.raceLogs.delete(logId),
+      ]),
+      t('persist.raceRecord'),
+    );
+  }
+
+  function handleUpdateRaceLog(logId: string, position?: number, aspecPoints?: number) {
+    const result = updateRaceLog({ eventProgress, raceLogs, logId, position, aspecPoints, rules, locale });
+    setEventProgress(result.eventProgress);
+    setRaceLogs(result.raceLogs);
+    const updated = result.raceLogs.find((l) => l.id === logId);
+    persist(
+      Promise.all([
+        db.eventProgress.bulkPut(result.eventProgress),
+        ...(updated ? [db.raceLogs.put(updated)] : []),
+      ]),
+      t('persist.raceRecord'),
+    );
   }
 
   function currentBackupPayload(): BackupPayload {
@@ -627,6 +660,9 @@ export function App() {
                 events={GAME_EVENTS}
                 eventProgress={eventProgress}
                 onToggleCompleted={handleToggleEventCompleted}
+                garage={garage}
+                catalog={allCatalogCars}
+                onRecordRace={handleRecordRace}
                 onSendToEngineer={(evId) => {
                   setEngineerEventId(evId);
                   setActiveTab('engineer');
@@ -644,6 +680,7 @@ export function App() {
                 selectedEventId={engineerEventId}
                 onSelectCar={setEngineerCarId}
                 onSelectEvent={setEngineerEventId}
+                onRecordRace={handleRecordRace}
               />
             )}
             {activeTab === 'log' && (
@@ -653,6 +690,8 @@ export function App() {
                 events={GAME_EVENTS}
                 raceLogs={raceLogs}
                 onRecordRace={handleRecordRace}
+                onDeleteRaceLog={handleDeleteRaceLog}
+                onUpdateRaceLog={handleUpdateRaceLog}
               />
             )}
             {activeTab === 'settings' && (

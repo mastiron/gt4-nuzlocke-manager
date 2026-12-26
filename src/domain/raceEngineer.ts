@@ -8,6 +8,7 @@ import type {
   TireCompound,
 } from './types';
 import { translate, type Locale } from '../i18n/messages';
+import { computeEffectiveSpecs } from './parts';
 
 /**
  * Scala empirica aderenza pneumatici per la stima dei punti A-Spec in GT4.
@@ -54,13 +55,11 @@ export function getEffectiveDrivetrain(garageCar: GarageCar, catalogCar: Catalog
 }
 
 export function getEffectiveHp(garageCar: GarageCar, catalogCar: CatalogCar): number | null {
-  if (garageCar.currentHp !== null && garageCar.currentHp > 0) return garageCar.currentHp;
-  return catalogCar.baseHp;
+  return computeEffectiveSpecs(garageCar, catalogCar).effectiveHp;
 }
 
 export function getEffectiveWeightKg(garageCar: GarageCar, catalogCar: CatalogCar): number | null {
-  if (garageCar.currentWeightKg !== null && garageCar.currentWeightKg > 0) return garageCar.currentWeightKg;
-  return catalogCar.baseWeightKg;
+  return computeEffectiveSpecs(garageCar, catalogCar).effectiveWeightKg;
 }
 
 /**

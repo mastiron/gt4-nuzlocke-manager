@@ -7,6 +7,7 @@ import {
 } from '../domain/raceEngineer';
 import { useI18n, type MessageKey } from '../i18n';
 import { adviseUpgrades } from '../domain/upgradeAdvisor';
+import { RecordRaceForm, type RecordRaceParams } from './RecordRaceForm';
 import type {
   CatalogCar,
   EventProgress,
@@ -45,6 +46,7 @@ interface RaceEngineerPanelProps {
   selectedEventId: string;
   onSelectCar: (id: string) => void;
   onSelectEvent: (id: string) => void;
+  onRecordRace: (params: RecordRaceParams) => { ok: boolean; error?: string; eliminatedCar?: boolean };
 }
 
 export function RaceEngineerPanel({
@@ -57,6 +59,7 @@ export function RaceEngineerPanel({
   selectedEventId,
   onSelectCar,
   onSelectEvent,
+  onRecordRace,
 }: RaceEngineerPanelProps) {
   const { locale, t } = useI18n();
   const [advisorCarFilter, setAdvisorCarFilter] = useState<string>('ALL');
@@ -487,6 +490,19 @@ export function RaceEngineerPanel({
                   </p>
                 </div>
               )}
+
+              <div style={{ marginTop: 18 }}>
+                <h3 className="panel-title" style={{ fontSize: '0.95rem', marginBottom: 8 }}>
+                  {t('record.title')} — {activeEvent.name}
+                </h3>
+                <RecordRaceForm
+                  eventId={activeEvent.id}
+                  garage={garage}
+                  catalog={catalog}
+                  defaultCarId={activeCar.id}
+                  onRecordRace={onRecordRace}
+                />
+              </div>
             </>
           )}
         </>

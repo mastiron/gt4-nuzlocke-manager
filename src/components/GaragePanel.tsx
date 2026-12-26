@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Car, Plus, Skull, Archive, Wrench } from 'lucide-react';
 import { getTireLabel } from '../domain/raceEngineer';
+import { computeEffectiveSpecs } from '../domain/parts';
 import { useI18n, type MessageKey } from '../i18n';
 import { QuickAddCatalogCar } from './QuickAddCatalogCar';
 import { CarPicker } from './CarPicker';
@@ -109,11 +110,9 @@ export function GaragePanel({
   const aliveSpecs = aliveCars
     .map((car) => {
       const cat = catalog.find((c) => c.id === car.catalogCarId);
-      const hp = car.currentHp && car.currentHp > 0 ? car.currentHp : cat?.baseHp ?? null;
-      const kg =
-        car.currentWeightKg && car.currentWeightKg > 0
-          ? car.currentWeightKg
-          : cat?.baseWeightKg ?? null;
+      const specs = cat ? computeEffectiveSpecs(car, cat) : null;
+      const hp = specs?.effectiveHp ?? null;
+      const kg = specs?.effectiveWeightKg ?? null;
       return { hp, kg };
     })
     .filter((x) => x.hp !== null || x.kg !== null);
@@ -189,17 +188,11 @@ export function GaragePanel({
               const isEditing = editingId === car.id;
               // Specifiche effettive: valore confermato dall'utente, altrimenti
               // stock da catalogo (segnalato come stima non verificata).
-              const hpFromCatalog = !(car.currentHp !== null && car.currentHp > 0);
-              const weightFromCatalog = !(car.currentWeightKg !== null && car.currentWeightKg > 0);
-              const effectiveHp = hpFromCatalog ? cat.baseHp : car.currentHp;
-              const effectiveWeightKg = weightFromCatalog ? cat.baseWeightKg : car.currentWeightKg;
-              const kgPerHp =
-                effectiveHp !== null && effectiveWeightKg !== null && effectiveHp > 0
-                  ? (effectiveWeightKg / effectiveHp).toFixed(2)
-                  : null;
-              const usesStockEstimate =
-                (hpFromCatalog && cat.baseHp !== null) ||
-                (weightFromCatalog && cat.baseWeightKg !== null);
+              const specs = computeEffectiveSpecs(car, cat);
+              const effectiveHp = specs.effectiveHp;
+              const effectiveWeightKg = specs.effectiveWeightKg;
+              const kgPerHp = specs.kgPerHp !== null ? specs.kgPerHp.toFixed(2) : null;
+              const usesStockEstimate = !specs.manualOverride && specs.installedPartCodes.length === 0;
 
               return (
                 <div key={car.id} className="car-card">
@@ -232,7 +225,11 @@ export function GaragePanel({
                     <strong>{t('garage.power')}</strong> {effectiveHp ?? t('common.na')} HP ·{' '}
                     <strong>{t('garage.weight')}</strong> {effectiveWeightKg ?? t('common.na')} kg
                     {kgPerHp !== null && <> · {kgPerHp} kg/HP</>} ·{' '}
-                    <strong>{t('garage.frontTires')}</strong> {getTireLabel(car.frontTire, locale)}
+                    <div>{t('garage.tiresLine', { front: getTireLabel(car.frontTire, locale), rear: getTireLabel(car.rearTire, locale) })}</div>
+                    <div>{specs.torqueNm !== null ? t('garage.torqueLine', { torque: specs.torqueNm }) : t('garage.torqueUnknown')}</div>
+                    {specs.stockHp !== null && specs.stockWeightKg !== null && effectiveHp !== null && effectiveWeightKg !== null && kgPerHp !== null && (
+                      <div>{t('garage.stockVsEffective', { stockHp: specs.stockHp, stockKg: specs.stockWeightKg, hp: effectiveHp, kg: effectiveWeightKg, kgPerHp })}</div>
+                    )}
                     {usesStockEstimate && (
                       <div style={{ fontSize: '0.76rem' }}>({t('garage.stockEstimate')})</div>
                     )}
@@ -279,6 +276,7 @@ export function GaragePanel({
                               onUpdateCar({
                                 ...car,
                                 currentHp: parsePositiveOrNull(e.target.value),
+                                specsManualOverride: true,
                               })
                             }
                           />
@@ -294,11 +292,34 @@ export function GaragePanel({
                               onUpdateCar({
                                 ...car,
                                 currentWeightKg: parsePositiveOrNull(e.target.value),
+                                specsManualOverride: true,
                               })
                             }
                           />
                         </div>
                       </div>
+                      <div className="form-row">
+                        <div className="field">
+                          <label>{t('garage.torqueLabel')}</label>
+                          <input type="number" min={1} value={car.currentTorqueNm ?? ''} placeholder="250"
+                            onChange={(e) => onUpdateCar({ ...car, currentTorqueNm: parsePositiveOrNull(e.target.value) })} />
+                        </div>
+                        <div className="field" style={{ justifyContent: 'flex-end' }}>
+                          <label className="checkbox-inline">
+                            <input type="checkbox" checked={specs.manualOverride}
+                              onChange={(e) => onUpdateCar({ ...car, specsManualOverride: e.target.checked })} />
+                            {t('garage.manualOverride')}
+                          </label>
+                        </div>
+                      </div>
+                      {specs.partsHpRange && specs.partsWeightRange && (
+                        <p className="muted" style={{ fontSize: '0.78rem' }}>
+                          {t('garage.partsEstimate', {
+                            hpRange: `${specs.partsHpRange[0]}–${specs.partsHpRange[1]}`,
+                            kgRange: `${specs.partsWeightRange[0]}–${specs.partsWeightRange[1]}`,
+                          })}
+                        </p>
+                      )}
                       <div className="form-row">
                         <div className="field">
                           <label>{t('garage.frontTiresLabel')}</label>
@@ -364,46 +385,81 @@ export function GaragePanel({
                           </select>
                         </div>
                       </div>
+                      <h4 style={{ margin: '10px 0 6px' }}>{t('garage.partsTitle')}</h4>
+                      <div className="form-row">
+                        <div className="field">
+                          <label>{t('parts.engineStage')}</label>
+                          <select value={car.upgrades.engineStage} onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, engineStage: Number(e.target.value) as 0|1|2|3 } })}>
+                            {[0,1,2,3].map((v) => <option key={v} value={v}>{v === 0 ? t('garage.stock') : t('garage.stage', { stage: v })}</option>)}
+                          </select>
+                        </div>
+                        <div className="field">
+                          <label>{t('parts.exhaust')}</label>
+                          <select value={car.upgrades.exhaust} onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, exhaust: e.target.value as typeof car.upgrades.exhaust } })}>
+                            <option value="stock">{t('garage.stock')}</option>
+                            <option value="sports">{t('parts.exhaustSports')}</option>
+                            <option value="semi">{t('parts.exhaustSemi')}</option>
+                            <option value="racing">{t('parts.exhaustRacing')}</option>
+                          </select>
+                        </div>
+                        <div className="field">
+                          <label>{t('parts.turboStage')}</label>
+                          <select value={car.upgrades.turboStage ?? (car.upgrades.turboOrSupercharger ? 2 : 0)}
+                            onChange={(e) => { const v = Number(e.target.value) as 0|1|2|3|4; onUpdateCar({ ...car, upgrades: { ...car.upgrades, turboStage: v, turboOrSupercharger: v > 0 } }); }}>
+                            {[0,1,2,3,4].map((v) => <option key={v} value={v}>{v === 0 ? t('garage.stock') : t('garage.stage', { stage: v })}</option>)}
+                          </select>
+                        </div>
+                        <div className="field">
+                          <label>{t('parts.intercooler')}</label>
+                          <select value={car.upgrades.intercooler ?? 'stock'} onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, intercooler: e.target.value as 'stock'|'sports'|'racing' } })}>
+                            <option value="stock">{t('garage.stock')}</option>
+                            <option value="sports">{t('parts.intercoolerSports')}</option>
+                            <option value="racing">{t('parts.intercoolerRacing')}</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="field">
+                          <label>{t('parts.lsd')}</label>
+                          <select value={car.upgrades.lsd ?? 'stock'} onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, lsd: e.target.value as NonNullable<typeof car.upgrades.lsd> } })}>
+                            <option value="stock">{t('garage.stock')}</option>
+                            <option value="1way">{t('parts.lsd1way')}</option>
+                            <option value="1.5way">{t('parts.lsd15way')}</option>
+                            <option value="2way">{t('parts.lsd2way')}</option>
+                            <option value="full">{t('parts.lsdFull')}</option>
+                          </select>
+                        </div>
+                        <div className="field">
+                          <label>{t('parts.clutch')}</label>
+                          <select value={car.upgrades.clutchStage ?? 0} onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, clutchStage: Number(e.target.value) as 0|1|2|3 } })}>
+                            {[0,1,2,3].map((v) => <option key={v} value={v}>{v === 0 ? t('garage.stock') : t('garage.stage', { stage: v })}</option>)}
+                          </select>
+                        </div>
+                        <div className="field">
+                          <label>{t('parts.flywheel')}</label>
+                          <select value={car.upgrades.flywheelStage ?? 0} onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, flywheelStage: Number(e.target.value) as 0|1|2|3 } })}>
+                            {[0,1,2,3].map((v) => <option key={v} value={v}>{v === 0 ? t('garage.stock') : t('garage.stage', { stage: v })}</option>)}
+                          </select>
+                        </div>
+                      </div>
                       <div className="tag-row" style={{ gap: 12 }}>
-                        <label className="checkbox-inline">
-                          <input
-                            type="checkbox"
-                            checked={car.upgrades.turboOrSupercharger}
-                            onChange={(e) =>
-                              onUpdateCar({
-                                ...car,
-                                upgrades: { ...car.upgrades, turboOrSupercharger: e.target.checked },
-                              })
-                            }
-                          />
-                          {t('garage.turbo')}
-                        </label>
-                        <label className="checkbox-inline">
-                          <input
-                            type="checkbox"
-                            checked={car.upgrades.nitrous}
-                            onChange={(e) =>
-                              onUpdateCar({
-                                ...car,
-                                upgrades: { ...car.upgrades, nitrous: e.target.checked },
-                              })
-                            }
-                          />
-                          {t('garage.nitrous')}
-                        </label>
-                        <label className="checkbox-inline">
-                          <input
-                            type="checkbox"
-                            checked={car.upgrades.awdSwapSpecII}
-                            onChange={(e) =>
-                              onUpdateCar({
-                                ...car,
-                                upgrades: { ...car.upgrades, awdSwapSpecII: e.target.checked },
-                              })
-                            }
-                          />
-                          {t('garage.awdSwap')}
-                        </label>
+                        {([
+                          ['ecuChip', t('parts.ecu')],
+                          ['intake', t('parts.intake')],
+                          ['supercharger', t('parts.supercharger')],
+                          ['brakes', t('parts.brakes')],
+                          ['suspension', t('parts.suspension')],
+                          ['customTransmission', t('parts.transmission')],
+                          ['wingDownforce', t('parts.wing')],
+                          ['nitrous', t('garage.nitrous')],
+                          ['awdSwapSpecII', t('garage.awdSwap')],
+                        ] as const).map(([field, label]) => (
+                          <label key={field} className="checkbox-inline">
+                            <input type="checkbox" checked={Boolean(car.upgrades[field])}
+                              onChange={(e) => onUpdateCar({ ...car, upgrades: { ...car.upgrades, [field]: e.target.checked } })} />
+                            {label}
+                          </label>
+                        ))}
                       </div>
                     </div>
                   )}

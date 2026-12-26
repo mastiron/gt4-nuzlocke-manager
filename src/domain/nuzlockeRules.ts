@@ -135,8 +135,8 @@ export function canClaimEventPrize(
 }
 
 export function evaluateRaceOutcome(params: {
-  position: number;
-  aspecPoints: number;
+  position?: number;
+  aspecPoints?: number;
   dnf?: boolean;
   rules: NuzlockeRules;
   locale?: Locale;
@@ -152,7 +152,7 @@ export function evaluateRaceOutcome(params: {
     };
   }
 
-  if (position > 1) {
+  if (position !== undefined && position > 1) {
     return {
       outcome: 'loss',
       shouldEliminate: rules.eliminateOnLoss,
@@ -162,7 +162,7 @@ export function evaluateRaceOutcome(params: {
     };
   }
 
-  if (rules.eliminateOnBelowMinASpec && aspecPoints < rules.minASpecPoints) {
+  if (rules.eliminateOnBelowMinASpec && aspecPoints !== undefined && aspecPoints < rules.minASpecPoints) {
     return {
       outcome: 'win',
       shouldEliminate: true,
@@ -186,8 +186,8 @@ export function applyRaceResult(params: {
   event: GameEvent;
   garageCarId: string;
   catalogCarName: string;
-  position: number;
-  aspecPoints: number;
+  position?: number;
+  aspecPoints?: number;
   dnf?: boolean;
   championshipName?: string;
   markEventCompleted?: boolean;
@@ -239,17 +239,25 @@ export function applyRaceResult(params: {
     eventId: params.event.id,
     completed: existingProgress?.completed || shouldMarkComplete,
     bestPosition:
-      existingProgress?.bestPosition !== undefined
-        ? Math.min(existingProgress.bestPosition, params.position)
-        : params.position,
+      params.position === undefined
+        ? existingProgress?.bestPosition
+        : existingProgress?.bestPosition !== undefined
+          ? Math.min(existingProgress.bestPosition, params.position)
+          : params.position,
     bestASpecPoints:
-      existingProgress?.bestASpecPoints !== undefined
-        ? Math.max(existingProgress.bestASpecPoints, params.aspecPoints)
-        : params.aspecPoints,
+      params.aspecPoints === undefined
+        ? existingProgress?.bestASpecPoints
+        : existingProgress?.bestASpecPoints !== undefined
+          ? Math.max(existingProgress.bestASpecPoints, params.aspecPoints)
+          : params.aspecPoints,
     attempts: (existingProgress?.attempts ?? 0) + 1,
     prizeClaimedCarId: existingProgress?.prizeClaimedCarId,
     completedAt:
       existingProgress?.completedAt ?? (shouldMarkComplete ? now : undefined),
+    manualCompleted: existingProgress?.manualCompleted,
+    completedWithCarId: shouldMarkComplete
+      ? params.garageCarId
+      : existingProgress?.completedWithCarId,
   };
 
   const nextEventProgress = existingProgress
@@ -279,4 +287,81 @@ export function applyRaceResult(params: {
     logEntry,
     eliminatedCar: evaluation.shouldEliminate,
   };
+}
+
+/** Recompute one event's progress from its race logs + manual toggle. */
+export function recomputeEventProgress(
+  eventId: string,
+  raceLogs: RaceLogEntry[],
+  existing?: EventProgress,
+): EventProgress {
+  const logs = raceLogs.filter((l) => l.eventId === eventId);
+  const positions = logs.map((l) => l.position).filter((v): v is number => v !== undefined);
+  const points = logs.map((l) => l.aspecPoints).filter((v): v is number => v !== undefined);
+  const winLog = logs.find((l) => l.outcome === 'win');
+  const completed = Boolean(existing?.manualCompleted || winLog);
+  return {
+    eventId,
+    completed,
+    bestPosition: positions.length ? Math.min(...positions) : undefined,
+    bestASpecPoints: points.length ? Math.max(...points) : undefined,
+    attempts: logs.length,
+    prizeClaimedCarId: existing?.prizeClaimedCarId,
+    completedAt: completed ? (existing?.completedAt ?? winLog?.timestamp) : undefined,
+    manualCompleted: existing?.manualCompleted,
+    completedWithCarId: winLog?.garageCarId ?? (existing?.manualCompleted ? existing.completedWithCarId : undefined),
+  };
+}
+
+/** Undo a race registration: removes the log, recomputes event progress,
+ *  and revives the car if this entry had eliminated it. */
+export function deleteRaceLog(params: {
+  garage: GarageCar[];
+  eventProgress: EventProgress[];
+  raceLogs: RaceLogEntry[];
+  logId: string;
+}): { garage: GarageCar[]; eventProgress: EventProgress[]; raceLogs: RaceLogEntry[]; removed?: RaceLogEntry } {
+  const removed = params.raceLogs.find((l) => l.id === params.logId);
+  if (!removed) return { ...params, removed: undefined };
+  const raceLogs = params.raceLogs.filter((l) => l.id !== params.logId);
+  const existing = params.eventProgress.find((p) => p.eventId === removed.eventId);
+  const recomputed = recomputeEventProgress(removed.eventId, raceLogs, existing);
+  const eventProgress = existing
+    ? params.eventProgress.map((p) => (p.eventId === removed.eventId ? recomputed : p))
+    : [...params.eventProgress, recomputed];
+  const garage = removed.causedElimination
+    ? params.garage.map((c) =>
+        c.id === removed.garageCarId && c.status === 'dead'
+          ? { ...c, status: 'alive' as const, eliminatedAt: undefined, eliminationReason: undefined }
+          : c,
+      )
+    : params.garage;
+  return { garage, eventProgress, raceLogs, removed };
+}
+
+/** Correct position / A-Spec points of an existing registration. */
+export function updateRaceLog(params: {
+  eventProgress: EventProgress[];
+  raceLogs: RaceLogEntry[];
+  logId: string;
+  position?: number;
+  aspecPoints?: number;
+  rules: NuzlockeRules;
+  locale?: Locale;
+}): { eventProgress: EventProgress[]; raceLogs: RaceLogEntry[] } {
+  const raceLogs = params.raceLogs.map((l) => {
+    if (l.id !== params.logId) return l;
+    const position = params.position;
+    const outcome: RaceOutcome =
+      l.outcome === 'dnf' ? 'dnf' : position === undefined || position === 1 ? 'win' : 'loss';
+    return { ...l, position, aspecPoints: params.aspecPoints, outcome };
+  });
+  const target = raceLogs.find((l) => l.id === params.logId);
+  if (!target) return { eventProgress: params.eventProgress, raceLogs };
+  const existing = params.eventProgress.find((p) => p.eventId === target.eventId);
+  const recomputed = recomputeEventProgress(target.eventId, raceLogs, existing);
+  const eventProgress = existing
+    ? params.eventProgress.map((p) => (p.eventId === target.eventId ? recomputed : p))
+    : [...params.eventProgress, recomputed];
+  return { eventProgress, raceLogs };
 }

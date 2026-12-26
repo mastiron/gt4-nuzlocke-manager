@@ -69,13 +69,14 @@ export function computeRunStats(params: {
   const dnfs = raceLogs.filter((l) => l.outcome === 'dnf').length;
   const eliminations = raceLogs.filter((l) => l.causedElimination).length;
 
+  const scoredLogs = raceLogs.filter((l) => l.aspecPoints !== undefined);
   const averageASpecPoints =
-    raceLogs.length > 0
-      ? Math.round(raceLogs.reduce((acc, l) => acc + l.aspecPoints, 0) / raceLogs.length)
+    scoredLogs.length > 0
+      ? Math.round(scoredLogs.reduce((acc, l) => acc + (l.aspecPoints ?? 0), 0) / scoredLogs.length)
       : 0;
 
   const bestASpecPoints =
-    raceLogs.length > 0 ? Math.max(...raceLogs.map((l) => l.aspecPoints)) : 0;
+    scoredLogs.length > 0 ? Math.max(...scoredLogs.map((l) => l.aspecPoints ?? 0)) : 0;
 
   return {
     aliveCars: garage.filter((c) => c.status === 'alive').length,

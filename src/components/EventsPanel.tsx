@@ -3,7 +3,8 @@ import { Flag, CheckCircle2, Trophy, ArrowLeft } from 'lucide-react';
 import { useI18n, type MessageKey } from '../i18n';
 import { localizeEventNote } from '../i18n/dataNotes';
 import { groupEventsByCategory } from '../domain/carVisual';
-import type { EventCategory, EventProgress, GameEvent, VerificationStatus } from '../domain/types';
+import type { CatalogCar, EventCategory, EventProgress, GameEvent, GarageCar, VerificationStatus } from '../domain/types';
+import { RecordRaceForm, type RecordRaceParams } from './RecordRaceForm';
 
 const VERIFICATION_KEYS: Record<VerificationStatus, MessageKey> = {
   verified: 'common.verified',
@@ -16,6 +17,9 @@ interface EventsPanelProps {
   eventProgress: EventProgress[];
   onToggleCompleted: (eventId: string) => void;
   onSendToEngineer: (eventId: string) => void;
+  garage: GarageCar[];
+  catalog: CatalogCar[];
+  onRecordRace: (params: RecordRaceParams) => { ok: boolean; error?: string; eliminatedCar?: boolean };
 }
 
 /**
@@ -28,11 +32,15 @@ export function EventsPanel({
   eventProgress,
   onToggleCompleted,
   onSendToEngineer,
+  garage,
+  catalog,
+  onRecordRace,
 }: EventsPanelProps) {
   const { locale, t } = useI18n();
   const [category, setCategory] = useState<EventCategory | 'ALL' | null>(null);
   const [onlyPending, setOnlyPending] = useState(false);
   const [search, setSearch] = useState('');
+  const [recordingId, setRecordingId] = useState<string | null>(null);
 
   const completedIds = useMemo(
     () => new Set(eventProgress.filter((p) => p.completed).map((p) => p.eventId)),
@@ -186,12 +194,28 @@ export function EventsPanel({
                       </button>
                       <button
                         type="button"
-                        className={`btn ${prog?.completed ? '' : 'success'}`}
+                        className="btn success"
+                        onClick={() => setRecordingId(recordingId === ev.id ? null : ev.id)}
+                      >
+                        {t('events.recordRace')}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
                         onClick={() => onToggleCompleted(ev.id)}
                       >
                         {prog?.completed ? t('events.reopen') : t('events.markFirst')}
                       </button>
                     </div>
+                    {recordingId === ev.id && (
+                      <RecordRaceForm
+                        eventId={ev.id}
+                        garage={garage}
+                        catalog={catalog}
+                        onRecordRace={onRecordRace}
+                        onDone={() => setRecordingId(null)}
+                      />
+                    )}
                   </article>
                 );
               })}

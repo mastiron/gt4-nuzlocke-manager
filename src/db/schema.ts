@@ -38,6 +38,29 @@ export class Gt4NuzlockeDB extends Dexie {
       raceLogs: 'id, timestamp, eventId, garageCarId, outcome',
     });
 
+    // v3: installed parts / race recording fields are optional on records,
+    // so the store layout is unchanged; the upgrade backfills defaults so
+    // old saves behave exactly as before.
+    this.version(3)
+      .stores({
+        meta: 'key',
+        rules: 'id',
+        garageCars: 'id, catalogCarId, status, source',
+        customCatalogCars: 'id, manufacturer, region, drivetrain',
+        starterLicenses: 'licenseId',
+        eventProgress: 'eventId, completed',
+        raceLogs: 'id, timestamp, eventId, garageCarId, outcome',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('garageCars')
+          .toCollection()
+          .modify((car: GarageCar) => {
+            car.currentTorqueNm = car.currentTorqueNm ?? null;
+            car.upgrades = { intake: false, turboStage: car.upgrades.turboOrSupercharger ? 2 : 0, supercharger: false, intercooler: 'stock', brakes: false, lsd: 'stock', clutchStage: 0, flywheelStage: 0, ...car.upgrades };
+          });
+      });
+
     this.version(2).stores({
       meta: 'key',
       rules: 'id',

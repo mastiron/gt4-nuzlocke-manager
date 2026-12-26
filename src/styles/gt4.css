@@ -420,3 +420,5 @@ button.garage-slot { cursor: pointer; }
 .upgrade-step-projection { display: block; font-size: .875rem; color: var(--md-on-surface-variant); font-variant-numeric: tabular-nums; }
 .upgrade-plan li.below-target .upgrade-step-projection { color: inherit; }
 .upgrade-warning { display: block; font-size: .875rem; font-weight: 700; margin-top: 4px; }
+
+.record-race-form{margin-top:12px;padding:12px;border:1px solid var(--md-outline-variant,rgba(148,163,184,.3));border-radius:16px}

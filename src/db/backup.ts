@@ -200,6 +200,26 @@ function validateUpgrades(value: unknown, where: string, locale: Locale): string
   ] as const) {
     if (typeof value[field] !== 'boolean') return translate(locale, 'backup.fieldMustBeBoolean', { where: `${where}.upgrades.${field}` });
   }
+  // Optional installed-parts fields (absent in older backups).
+  for (const field of ['intake', 'supercharger', 'brakes'] as const) {
+    if (value[field] !== undefined && typeof value[field] !== 'boolean') {
+      return translate(locale, 'backup.fieldMustBeBoolean', { where: `${where}.upgrades.${field}` });
+    }
+  }
+  if (value.turboStage !== undefined && !isIntInRange(value.turboStage, 0, 4)) {
+    return translate(locale, 'backup.rangeInvalid', { where: `${where}.upgrades.turboStage`, min: 0, max: 4 });
+  }
+  for (const field of ['clutchStage', 'flywheelStage'] as const) {
+    if (value[field] !== undefined && !isIntInRange(value[field], 0, 3)) {
+      return translate(locale, 'backup.rangeInvalid', { where: `${where}.upgrades.${field}`, min: 0, max: 3 });
+    }
+  }
+  if (value.intercooler !== undefined && !isOneOf(value.intercooler, ['stock', 'sports', 'racing'] as const)) {
+    return translate(locale, 'backup.fieldInvalid', { where: `${where}.upgrades.intercooler` });
+  }
+  if (value.lsd !== undefined && !isOneOf(value.lsd, ['stock', '1way', '1.5way', '2way', 'full'] as const)) {
+    return translate(locale, 'backup.fieldInvalid', { where: `${where}.upgrades.lsd` });
+  }
   return null;
 }
 
@@ -217,6 +237,12 @@ function validateGarageCar(value: unknown, index: number, locale: Locale): strin
   if (!isNullablePositiveNumber(value.currentHp)) return translate(locale, 'backup.fieldPositiveOrNull', { where: `${where}.currentHp` });
   if (!isNullablePositiveNumber(value.currentWeightKg)) {
     return translate(locale, 'backup.fieldPositiveOrNull', { where: `${where}.currentWeightKg` });
+  }
+  if (value.currentTorqueNm !== undefined && !isNullablePositiveNumber(value.currentTorqueNm)) {
+    return translate(locale, 'backup.fieldPositiveOrNull', { where: `${where}.currentTorqueNm` });
+  }
+  if (value.specsManualOverride !== undefined && typeof value.specsManualOverride !== 'boolean') {
+    return translate(locale, 'backup.fieldMustBeBoolean', { where: `${where}.specsManualOverride` });
   }
   if (!isOneOf(value.frontTire, TIRE_COMPOUNDS)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.frontTire` });
   if (!isOneOf(value.rearTire, TIRE_COMPOUNDS)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.rearTire` });
@@ -279,6 +305,10 @@ function validateEventProgress(value: unknown, index: number, locale: Locale): s
     return translate(locale, 'backup.fieldNonNegative', { where: `${where}.bestASpecPoints` });
   }
   if (!isOptionalString(value.prizeClaimedCarId)) return translate(locale, 'backup.fieldMustBeString', { where: `${where}.prizeClaimedCarId` });
+  if (!isOptionalString(value.completedWithCarId)) return translate(locale, 'backup.fieldMustBeString', { where: `${where}.completedWithCarId` });
+  if (value.manualCompleted !== undefined && typeof value.manualCompleted !== 'boolean') {
+    return translate(locale, 'backup.fieldMustBeBoolean', { where: `${where}.manualCompleted` });
+  }
   if (value.completedAt !== undefined && !isDateString(value.completedAt)) {
     return translate(locale, 'backup.fieldMustBeDate', { where: `${where}.completedAt` });
   }
@@ -294,8 +324,8 @@ function validateRaceLog(value: unknown, index: number, locale: Locale): string 
   if (!isNonEmptyString(value.eventName)) return translate(locale, 'backup.fieldMissing', { where: `${where}.eventName` });
   if (!isNonEmptyString(value.garageCarId)) return translate(locale, 'backup.fieldMissing', { where: `${where}.garageCarId` });
   if (!isNonEmptyString(value.carLabel)) return translate(locale, 'backup.fieldMissing', { where: `${where}.carLabel` });
-  if (!isIntInRange(value.position, 1, 100)) return translate(locale, 'backup.positionInvalid', { where });
-  if (!isFiniteNumber(value.aspecPoints) || value.aspecPoints < 0) {
+  if (value.position !== undefined && !isIntInRange(value.position, 1, 100)) return translate(locale, 'backup.positionInvalid', { where });
+  if (value.aspecPoints !== undefined && (!isFiniteNumber(value.aspecPoints) || value.aspecPoints < 0)) {
     return translate(locale, 'backup.fieldNonNegative', { where: `${where}.aspecPoints` });
   }
   if (typeof value.isChampionship !== 'boolean') return translate(locale, 'backup.fieldMustBeBoolean', { where: `${where}.isChampionship` });

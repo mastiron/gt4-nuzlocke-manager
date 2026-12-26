@@ -123,7 +123,7 @@ export function adviseUpgrades(params: {
   if (garageCar.upgrades.weightReductionStage < 1) {
     raw.push({ code: 'weight1', hpMultiplier: [1, 1], weightMultiplier: [0.96, 0.98], lapTimeOnly: false });
   }
-  if (!garageCar.upgrades.ecuChip || garageCar.upgrades.exhaust === 'stock') {
+  if (!garageCar.upgrades.ecuChip || garageCar.upgrades.exhaust === 'stock' || !garageCar.upgrades.intake) {
     raw.push({ code: 'ecuExhaust', hpMultiplier: [1.04, 1.08], weightMultiplier: [1, 1], lapTimeOnly: false });
   }
   if (!garageCar.upgrades.suspension) {
@@ -139,7 +139,7 @@ export function adviseUpgrades(params: {
     raw.push({ code: 'engine1', hpMultiplier: [1.07, 1.12], weightMultiplier: [1, 1], lapTimeOnly: false });
   }
   raw.push({ code: 'brakesLsdClutch', hpMultiplier: [1, 1], weightMultiplier: [1, 1], lapTimeOnly: true });
-  if (!garageCar.upgrades.turboOrSupercharger && catalogCar.aspiration === 'NA') {
+  if (!garageCar.upgrades.turboOrSupercharger && !(garageCar.upgrades.turboStage ?? 0) && !garageCar.upgrades.supercharger && catalogCar.aspiration === 'NA') {
     raw.push({ code: 'turbo', hpMultiplier: [1.25, 1.45], weightMultiplier: [1, 1], lapTimeOnly: false });
   }
   if (!garageCar.upgrades.nitrous) {

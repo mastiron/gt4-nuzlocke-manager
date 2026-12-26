@@ -11,12 +11,14 @@ interface RaceLogPanelProps {
   onRecordRace: (params: {
     eventId: string;
     garageCarId: string;
-    position: number;
-    aspecPoints: number;
+    position?: number;
+    aspecPoints?: number;
     dnf: boolean;
     markEventCompleted: boolean;
     notes?: string;
   }) => { ok: boolean; error?: string; eliminatedCar?: boolean };
+  onDeleteRaceLog: (logId: string) => void;
+  onUpdateRaceLog: (logId: string, position?: number, aspecPoints?: number) => void;
 }
 
 const clampPosition = (value: number) => Math.max(1, Math.min(6, value || 1));
@@ -28,13 +30,18 @@ export function RaceLogPanel({
   events,
   raceLogs,
   onRecordRace,
+  onDeleteRaceLog,
+  onUpdateRaceLog,
 }: RaceLogPanelProps) {
   const { locale, t } = useI18n();
   const aliveCars = garage.filter((c) => c.status === 'alive');
   const [eventId, setEventId] = useState(events[0]?.id ?? '');
   const [garageCarId, setGarageCarId] = useState(aliveCars[0]?.id ?? '');
-  const [position, setPosition] = useState(1);
-  const [aspecPoints, setAspecPoints] = useState(100);
+  const [position, setPosition] = useState('');
+  const [aspecPoints, setAspecPoints] = useState('');
+  const [editingLogId, setEditingLogId] = useState<string | null>(null);
+  const [editPosition, setEditPosition] = useState('');
+  const [editAspec, setEditAspec] = useState('');
   const [dnf, setDnf] = useState(false);
   const [markCompleted, setMarkCompleted] = useState(true);
   const [notes, setNotes] = useState('');
@@ -88,23 +95,25 @@ export function RaceLogPanel({
 
             <div className="form-row">
               <div className="field">
-                <label>{t('log.positionLabel')}</label>
+                <label>{t('record.positionOptional')}</label>
                 <input
                   type="number"
                   min={1}
                   max={6}
+                  placeholder="1"
                   value={position}
-                  onChange={(e) => setPosition(clampPosition(Number(e.target.value)))}
+                  onChange={(e) => setPosition(e.target.value)}
                 />
               </div>
               <div className="field">
-                <label>{t('log.aspecLabel')}</label>
+                <label>{t('record.aspecOptional')}</label>
                 <input
                   type="number"
                   min={0}
                   max={250}
+                  placeholder="100"
                   value={aspecPoints}
-                  onChange={(e) => setAspecPoints(clampASpecPoints(Number(e.target.value)))}
+                  onChange={(e) => setAspecPoints(e.target.value)}
                 />
               </div>
               <div className="field">
@@ -144,14 +153,14 @@ export function RaceLogPanel({
                 const chosenCarId = aliveCars.some((c) => c.id === garageCarId)
                   ? garageCarId
                   : aliveCars[0].id;
-                const clampedPosition = clampPosition(position);
+                const parsedPosition = position.trim() ? clampPosition(Number(position)) : undefined;
                 const res = onRecordRace({
                   eventId,
                   garageCarId: chosenCarId,
-                  position: clampedPosition,
-                  aspecPoints: clampASpecPoints(aspecPoints),
+                  position: parsedPosition,
+                  aspecPoints: aspecPoints.trim() ? clampASpecPoints(Number(aspecPoints)) : undefined,
                   dnf,
-                  markEventCompleted: clampedPosition === 1 && !dnf && markCompleted,
+                  markEventCompleted: (parsedPosition === undefined || parsedPosition === 1) && !dnf && markCompleted,
                   notes: notes.trim() || undefined,
                 });
                 if (!res.ok) {
@@ -219,12 +228,41 @@ export function RaceLogPanel({
                           log.outcome === 'win' && !log.causedElimination ? 'ok' : 'bad'
                         }`}
                       >
-                        {log.outcome === 'dnf' ? 'DNF' : `${log.position}°`}
+                        {log.outcome === 'dnf' ? 'DNF' : log.position !== undefined ? `${log.position}°` : t('events.completed')}
                         {log.causedElimination ? ` · ${t('log.eliminatedTag')}` : ''}
                       </span>
                     </td>
-                    <td>{log.aspecPoints} pt</td>
+                    <td>{log.aspecPoints !== undefined ? `${log.aspecPoints} pt` : '—'}</td>
                     <td className="muted">{log.notes ?? '—'}</td>
+                    <td>
+                      {editingLogId === log.id ? (
+                        <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <input type="number" min={1} max={6} placeholder="1" style={{ width: 64 }}
+                            value={editPosition} onChange={(e) => setEditPosition(e.target.value)} />
+                          <input type="number" min={0} max={250} placeholder="100" style={{ width: 76 }}
+                            value={editAspec} onChange={(e) => setEditAspec(e.target.value)} />
+                          <button type="button" className="btn success" onClick={() => {
+                            onUpdateRaceLog(log.id,
+                              editPosition.trim() ? clampPosition(Number(editPosition)) : undefined,
+                              editAspec.trim() ? clampASpecPoints(Number(editAspec)) : undefined);
+                            setEditingLogId(null);
+                            setFeedback({ type: 'success', text: t('record.updated') });
+                          }}>{t('record.edit')}</button>
+                        </span>
+                      ) : (
+                        <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <button type="button" className="btn" onClick={() => {
+                            setEditingLogId(log.id);
+                            setEditPosition(log.position !== undefined ? String(log.position) : '');
+                            setEditAspec(log.aspecPoints !== undefined ? String(log.aspecPoints) : '');
+                          }}>{t('record.edit')}</button>
+                          <button type="button" className="btn danger" onClick={() => {
+                            onDeleteRaceLog(log.id);
+                            setFeedback({ type: 'success', text: t('record.deleted') });
+                          }}>{t('record.undo')}</button>
+                        </span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
