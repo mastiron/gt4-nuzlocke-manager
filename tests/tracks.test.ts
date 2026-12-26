@@ -40,3 +40,24 @@ describe('real track outlines', () => {
     expect(hasManufacturerLogo('Alfa Romeo')).toBe(false);
   });
 });
+
+import { GAME_EVENTS as events } from '../src/data/events';
+
+describe('complete race names v1.4.2', () => {
+  it('every dataset event has named races matching racesCount', () => {
+    expect(events.length).toBe(61);
+    for (const e of events) {
+      const races = EVENT_RACES[e.id];
+      expect(races, e.id).toBeTruthy();
+      expect(races.length, e.id).toBe(e.racesCount);
+      expect(races.every((r) => !r.unknown && TRACKS[r.trackId]), e.id).toBe(true);
+    }
+  });
+  it('Stars and Stripes races are named', () => {
+    const races = racesForEvent('us-stars-stripes', 3);
+    expect(races.map((r) => TRACKS[r.trackId].name)).toEqual([
+      'Mazda Raceway Laguna Seca', 'Seattle Circuit', 'Infineon Raceway',
+    ]);
+    expect(races.map((r) => r.laps)).toEqual([3, 3, 4]);
+  });
+});

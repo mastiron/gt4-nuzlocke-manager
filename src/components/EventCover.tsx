@@ -25,16 +25,16 @@ export function categoryColor(category: EventCategory | string) {
 }
 
 
-const CATEGORY_TRACKS: Record<string, string[]> = {
-  Beginner: ['autumn-ring-mini', 'midfield', 'tsukuba'],
-  Professional: ['apricot-hill', 'tokyo-r246', 'suzuka'],
-  Extreme: ['sarthe', 'nurburgring', 'test-course'],
-  Endurance: ['grand-valley', 'laguna-seca', 'sarthe'],
-  'Special Condition': ['citta-di-aria', 'grand-canyon', 'chamonix'],
-  Japanese: ['fuji-90s', 'suzuka', 'motegi-road'],
-  European: ['opera-paris', 'cote-dazur', 'nurburgring'],
-  American: ['seattle', 'laguna-seca', 'new-york'],
-  'Driving Mission': ['trial-mountain', 'deep-forest', 'high-speed-ring'],
+const CATEGORY_TRACK: Record<string, string> = {
+  Beginner: 'autumn-ring-mini',
+  Professional: 'suzuka',
+  Extreme: 'nurburgring',
+  Endurance: 'sarthe',
+  'Special Condition': 'citta-di-aria',
+  Japanese: 'fuji-90s',
+  European: 'cote-dazur',
+  American: 'laguna-seca',
+  'Driving Mission': 'trial-mountain',
 };
 
 export function TrackOutline({ trackId, size = 64, stroke = 'currentColor' }: { trackId: string; size?: number; stroke?: string }) {
@@ -111,12 +111,10 @@ export function CategoryCover({
   const { bg, accent } = categoryColor(category);
   return (
     <span className="event-cover category-cover" style={{ background: bg }} aria-hidden="true">
-      <svg className="event-cover-art" viewBox="0 0 120 84" preserveAspectRatio="xMidYMid meet">
-        {CATEGORY_TRACKS[category]?.map((id, i) => (
-          <g key={id} transform={`translate(${-28 + i * 28} ${i % 2 ? 6 : -4}) scale(0.62)`} opacity={0.55 + i * 0.2}>
-            <path d={trackPath(TRACKS[id].points)} fill="none" stroke={accent} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
-          </g>
-        ))}
+      <svg className="event-cover-art" viewBox="-8 -8 136 100" preserveAspectRatio="xMidYMid meet">
+        {CATEGORY_TRACK[category] && TRACKS[CATEGORY_TRACK[category]] ? (
+          <path d={trackPath(TRACKS[CATEGORY_TRACK[category]].points)} fill="rgba(0,0,0,0.25)" stroke={accent} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" opacity="0.9" />
+        ) : null}
       </svg>
       <span className="event-cover-name">{category}</span>
       <span className="event-cover-progress">

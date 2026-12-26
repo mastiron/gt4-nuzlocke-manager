@@ -67,8 +67,9 @@ screenshots or track logos are copied. Sub-race circuit/lap facts are
 transcribed from community GT4 event guides (Neoseeker Gran Turismo
 Wiki Beginner/Professional/European Events, Gran Turismo Wiki event
 pages such as FF Challenge / Sunday Cup / Japan Championship, and the
-GTPlanet 100% completion list). Events without a verified sub-race
-list are shown as "circuit to verify" instead of inventing data.
+GTPlanet 100% completion list). As of v1.4.2 all 61 dataset events have a named sub-race list
+(circuit, variant, laps), including Stars and Stripes and Driving
+Missions 1-34 (Neoseeker Driving Missions table).
 
 Manufacturer logo audit (2026-12-26): of the makes in the catalog,
 Simple Icons (CC0 files) provides vectors for Acura, Aston Martin,

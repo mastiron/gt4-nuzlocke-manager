@@ -6,6 +6,11 @@ functional release). Android `versionCode` is monotonic:
 `1000 + GitHub Actions run number` (android/app/build.gradle), never
 reused or lowered once published, as Play Store requires.
 
+## 1.4.2 - 2026-12-26
+
+- Cover categorie pulite: un solo tracciato vero intero, niente collage sovrapposti.
+- Nomi gare completi per tutti i 61 eventi del dataset (circuito, variante, giri), inclusi Stars and Stripes e Driving Missions 1-34.
+
 ## 1.4.1 - 2026-12-26
 - Track outline quality: detailed smooth SVG paths (14+ points each,
   Catmull-Rom curves) for all 44 circuits, whole outline visible with
