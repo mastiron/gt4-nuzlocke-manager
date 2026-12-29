@@ -234,6 +234,21 @@ export interface NuzlockeRules {
   onePrizePerEvent: boolean;
 }
 
+export interface SpecRaceLogEntry {
+  id: string;
+  timestamp: string;
+  /** Event id when the spec race used a dataset event; absent for free target. */
+  eventId?: string;
+  eventName: string;
+  garageCarId: string;
+  carLabel: string;
+  position?: number;
+  targetKgPerHp: number;
+  requiredTire: TireCompound;
+  compliant: boolean;
+  notes?: string;
+}
+
 export interface BackupPayload {
   schemaVersion: number;
   datasetVersion: string;
@@ -244,6 +259,8 @@ export interface BackupPayload {
   starterLicenses: StarterLicenseProgress[];
   eventProgress: EventProgress[];
   raceLogs: RaceLogEntry[];
+  /** Spec Race log (v1.5.0+); absent in older backups. */
+  specRaceLogs?: SpecRaceLogEntry[];
 }
 
 export interface RaceEngineerIssue {

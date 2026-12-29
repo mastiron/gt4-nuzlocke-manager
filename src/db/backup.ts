@@ -6,6 +6,7 @@ import type {
   GarageCar,
   NuzlockeRules,
   RaceLogEntry,
+  SpecRaceLogEntry,
   StarterLicenseProgress,
 } from '../domain/types';
 import { translate, type Locale } from '../i18n/messages';
@@ -27,6 +28,7 @@ export function buildBackupPayload(state: {
   starterLicenses: StarterLicenseProgress[];
   eventProgress: EventProgress[];
   raceLogs: RaceLogEntry[];
+  specRaceLogs?: SpecRaceLogEntry[];
 }): BackupPayload {
   return {
     schemaVersion: DATASET_META.schemaVersion,
@@ -38,6 +40,7 @@ export function buildBackupPayload(state: {
     starterLicenses: state.starterLicenses,
     eventProgress: state.eventProgress,
     raceLogs: state.raceLogs,
+    specRaceLogs: state.specRaceLogs ?? [],
   };
 }
 
@@ -55,6 +58,7 @@ export interface BackupSummary {
     starterLicenses: number;
     eventProgress: number;
     raceLogs: number;
+    specRaceLogs: number;
   };
 }
 
@@ -70,6 +74,7 @@ export function summarizeBackup(payload: BackupPayload): BackupSummary {
       starterLicenses: payload.starterLicenses.length,
       eventProgress: payload.eventProgress.length,
       raceLogs: payload.raceLogs.length,
+      specRaceLogs: payload.specRaceLogs?.length ?? 0,
     },
   };
 }
@@ -345,6 +350,23 @@ function validateRaceLog(value: unknown, index: number, locale: Locale): string 
   return null;
 }
 
+function validateSpecRaceLog(value: unknown, index: number, locale: Locale): string | null {
+  const where = `specRaceLogs[${index}]`;
+  if (!isRecord(value)) return translate(locale, 'backup.recordInvalid', { where });
+  if (!isNonEmptyString(value.id)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.id` });
+  if (!isDateString(value.timestamp)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.timestamp` });
+  if (!isOptionalString(value.eventId)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.eventId` });
+  if (!isNonEmptyString(value.eventName)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.eventName` });
+  if (!isNonEmptyString(value.garageCarId)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.garageCarId` });
+  if (!isNonEmptyString(value.carLabel)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.carLabel` });
+  if (value.position !== undefined && !isIntInRange(value.position, 1, 99)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.position` });
+  if (!isFiniteNumber(value.targetKgPerHp) || value.targetKgPerHp <= 0) return translate(locale, 'backup.fieldInvalid', { where: `${where}.targetKgPerHp` });
+  if (!isOneOf(value.requiredTire, TIRE_COMPOUNDS)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.requiredTire` });
+  if (typeof value.compliant !== 'boolean') return translate(locale, 'backup.fieldInvalid', { where: `${where}.compliant` });
+  if (!isOptionalString(value.notes)) return translate(locale, 'backup.fieldInvalid', { where: `${where}.notes` });
+  return null;
+}
+
 function validateSection(
   candidate: UnknownRecord,
   section: string,
@@ -425,6 +447,7 @@ export function parseAndValidateBackup(rawJson: string, locale: Locale = 'en'): 
     validateSection(candidate, 'starterLicenses', validateStarterLicense, 'licenseId', true, locale),
     validateSection(candidate, 'eventProgress', validateEventProgress, 'eventId', true, locale),
     validateSection(candidate, 'raceLogs', validateRaceLog, 'id', true, locale),
+    validateSection(candidate, 'specRaceLogs', validateSpecRaceLog, 'id', false, locale),
   ];
   for (const error of sectionChecks) {
     if (error) return { ok: false, error };
@@ -445,6 +468,7 @@ export function normalizeImportedPayload(payload: BackupPayload): BackupPayload 
   return {
     ...payload,
     customCatalogCars: payload.customCatalogCars ?? [],
+    specRaceLogs: payload.specRaceLogs ?? [],
     garageCars: payload.garageCars.map((car) => ({
       ...car,
       nickname: car.nickname?.trim() ? car.nickname.trim() : undefined,

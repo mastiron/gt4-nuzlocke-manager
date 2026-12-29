@@ -648,3 +648,27 @@ details[open] > .details-summary::after, details[open] > .parts-group-summary::a
 .event-cover-top { z-index: 2; }
 .event-race-outline svg { display: block; }
 @media (max-width: 430px) { .event-race-outline svg { width: 84px; height: 59px; } }
+
+/* Spec Race (v1.5.0): levelled field, one column, chips wrap */
+.spec-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.spec-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  padding: 12px; border: 1px solid var(--md-outline-variant);
+  border-radius: var(--radius-md); background: var(--md-surface-container);
+  color: var(--md-on-surface); cursor: pointer; min-width: 0;
+}
+.spec-row.static { cursor: default; }
+.spec-row.selected { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+.spec-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.spec-row-name { font-weight: 600; overflow-wrap: anywhere; }
+.spec-row-main .muted { overflow-wrap: anywhere; }
+.spec-chips { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.spec-rules { margin: 8px 0 16px; padding-left: 20px; }
+.spec-rules li { margin-bottom: 6px; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .spec-row { flex-wrap: wrap; } .spec-row-main { flex: 1 1 180px; }
+  .spec-chips { flex-direction: row; flex-wrap: wrap; }
+}
+
+.spec-row .car-visual-compact { flex: none; width: 64px; }
+.spec-row .car-visual-make { font-size: .6875rem; }

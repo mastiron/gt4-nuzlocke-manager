@@ -1,10 +1,10 @@
-import { Award, Car, Flag } from 'lucide-react';
+import { Award, Car, Flag, Scale } from 'lucide-react';
 import type { RunStats } from '../domain/stats';
 import { useI18n } from '../i18n';
 import type { CatalogCar, GameEvent, GarageCar } from '../domain/types';
 import { CarVisual } from './ManufacturerLogo';
 
-export type AppTab = 'map' | 'licenses' | 'garage' | 'events' | 'engineer' | 'log' | 'settings' | 'more';
+export type AppTab = 'map' | 'licenses' | 'garage' | 'events' | 'engineer' | 'spec' | 'log' | 'settings' | 'more';
 
 interface GtModeMapProps {
   stats: RunStats;
@@ -47,6 +47,16 @@ export function GtModeMap({ stats, maxAliveCars, garage = [], catalog = [], next
             <Award size={16} /> {t('home.quickLicenses')}
           </button>
         )}
+      </section>
+
+      <section className="panel next-race-panel">
+        <div className="panel-header" style={{ marginBottom: 8 }}>
+          <h2 className="panel-title"><Scale size={18} /> {t('home.specTitle')}</h2>
+        </div>
+        <p className="muted">{t('home.specDesc')}</p>
+        <button type="button" className="btn primary btn-block" onClick={() => onNavigate('spec')}>
+          {t('home.openSpec')}
+        </button>
       </section>
 
       <section className="panel">

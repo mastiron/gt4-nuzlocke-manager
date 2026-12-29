@@ -6,6 +6,17 @@ functional release). Android `versionCode` is monotonic:
 `1000 + GitHub Actions run number` (android/app/build.gradle), never
 reused or lowered once published, as Play Store requires.
 
+## 1.5.0 - 2026-12-29
+
+- Spec Race mode (Reddit request): level cars by effective kg/HP within a
+  declared ±10% BoP band around an event or free target, catalog
+  suggestions already equivalent stock, tuning limited to suspension,
+  transmission, LSD, brakes and one mandatory tire; forbidden fitted
+  parts flagged non-compliant. Honest limit in UI: GT4 has no ballast or
+  power limiter. Separate Spec Race log (never eliminates cars, never
+  touches Nuzlocke progress), included in JSON backup; older backups
+  still import.
+
 ## 1.4.2 - 2026-12-26
 
 - Cover categorie pulite: un solo tracciato vero intero, niente collage sovrapposti.

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Home, Award, Car, Flag, Wrench, ScrollText, Settings, Ellipsis, GraduationCap, ChevronRight } from 'lucide-react';
+import { Home, Award, Car, Flag, Wrench, ScrollText, Settings, Ellipsis, GraduationCap, Scale, ChevronRight } from 'lucide-react';
 import { CATALOG_CARS } from './data/cars';
 import { GAME_EVENTS } from './data/events';
 import { DATASET_META } from './data/meta';
@@ -30,6 +30,7 @@ import type {
   MedalTier,
   NuzlockeRules,
   RaceLogEntry,
+  SpecRaceLogEntry,
   StarterLicenseId,
   StarterLicenseProgress,
 } from './domain/types';
@@ -39,6 +40,7 @@ import { GaragePanel } from './components/GaragePanel';
 import { EventsPanel } from './components/EventsPanel';
 import { RaceEngineerPanel } from './components/RaceEngineerPanel';
 import { RaceLogPanel } from './components/RaceLogPanel';
+import { SpecRacePanel } from './components/SpecRacePanel';
 import { SettingsBackupPanel } from './components/SettingsBackupPanel';
 import { Onboarding } from './components/Onboarding';
 import { markOnboardingDone, readOnboardingDone } from './domain/onboarding';
@@ -64,6 +66,7 @@ export function App() {
   );
   const [eventProgress, setEventProgress] = useState<EventProgress[]>([]);
   const [raceLogs, setRaceLogs] = useState<RaceLogEntry[]>([]);
+  const [specLogs, setSpecLogs] = useState<SpecRaceLogEntry[]>([]);
 
   const allCatalogCars = useMemo(
     () => [...CATALOG_CARS, ...customCatalogCars],
@@ -91,7 +94,7 @@ export function App() {
           }
         }
 
-        const [storedRules, storedGarage, storedCustomCatalog, storedLicenses, storedProgress, storedLogs] =
+        const [storedRules, storedGarage, storedCustomCatalog, storedLicenses, storedProgress, storedLogs, storedSpecLogs] =
           await Promise.all([
             db.rules.get('active'),
             db.garageCars.toArray(),
@@ -99,6 +102,7 @@ export function App() {
             db.starterLicenses.toArray(),
             db.eventProgress.toArray(),
             db.raceLogs.orderBy('timestamp').reverse().toArray(),
+            db.specRaceLogs.orderBy('timestamp').reverse().toArray(),
           ]);
 
         if (!active) return;
@@ -123,6 +127,7 @@ export function App() {
 
         setEventProgress(storedProgress);
         setRaceLogs(storedLogs);
+        setSpecLogs(storedSpecLogs);
         await db.meta.bulkPut([
           { key: 'schemaVersion', value: DATASET_META.schemaVersion },
           { key: 'datasetVersion', value: DATASET_META.datasetVersion },
@@ -385,6 +390,16 @@ export function App() {
     );
   }
 
+  function handleRecordSpecRace(entry: SpecRaceLogEntry) {
+    setSpecLogs((prev) => [entry, ...prev]);
+    persist(db.specRaceLogs.put(entry), t('persist.raceRecord'));
+  }
+
+  function handleDeleteSpecLog(logId: string) {
+    setSpecLogs((prev) => prev.filter((l) => l.id !== logId));
+    persist(db.specRaceLogs.delete(logId), t('persist.raceRecord'));
+  }
+
   function currentBackupPayload(): BackupPayload {
     return buildBackupPayload({
       rules,
@@ -393,6 +408,7 @@ export function App() {
       starterLicenses,
       eventProgress,
       raceLogs,
+      specRaceLogs: specLogs,
     });
   }
 
@@ -463,7 +479,7 @@ export function App() {
     try {
       await db.transaction(
         'rw',
-        [db.rules, db.garageCars, db.customCatalogCars, db.starterLicenses, db.eventProgress, db.raceLogs],
+        [db.rules, db.garageCars, db.customCatalogCars, db.starterLicenses, db.eventProgress, db.raceLogs, db.specRaceLogs],
         async () => {
           await db.rules.put({ id: 'active', ...validPayload.rules });
           await db.garageCars.clear();
@@ -476,6 +492,8 @@ export function App() {
           await db.eventProgress.bulkPut(validPayload.eventProgress);
           await db.raceLogs.clear();
           await db.raceLogs.bulkPut(validPayload.raceLogs);
+          await db.specRaceLogs.clear();
+          await db.specRaceLogs.bulkPut(validPayload.specRaceLogs ?? []);
         },
       );
     } catch (err) {
@@ -494,6 +512,7 @@ export function App() {
     setStarterLicenses(validPayload.starterLicenses);
     setEventProgress(validPayload.eventProgress);
     setRaceLogs(validPayload.raceLogs);
+    setSpecLogs(validPayload.specRaceLogs ?? []);
     return { ok: true };
   }
 
@@ -509,7 +528,7 @@ export function App() {
     try {
       await db.transaction(
         'rw',
-        [db.rules, db.garageCars, db.customCatalogCars, db.starterLicenses, db.eventProgress, db.raceLogs],
+        [db.rules, db.garageCars, db.customCatalogCars, db.starterLicenses, db.eventProgress, db.raceLogs, db.specRaceLogs],
         async () => {
           await db.rules.put({ id: 'active', ...DEFAULT_NUZLOCKE_RULES });
           await db.garageCars.clear();
@@ -520,6 +539,7 @@ export function App() {
           await db.starterLicenses.bulkPut(initLicenses);
           await db.eventProgress.clear();
           await db.raceLogs.clear();
+          await db.specRaceLogs.clear();
         },
       );
     } catch (err) {
@@ -539,6 +559,7 @@ export function App() {
     setStarterLicenses(initLicenses);
     setEventProgress([]);
     setRaceLogs([]);
+    setSpecLogs([]);
     return { ok: true };
   }
 
@@ -553,7 +574,7 @@ export function App() {
   ];
   const navActive = (id: AppTab) =>
     id === 'more'
-      ? ['more', 'engineer', 'log', 'settings'].includes(activeTab)
+      ? ['more', 'engineer', 'spec', 'log', 'settings'].includes(activeTab)
       : activeTab === id;
 
   return (
@@ -687,6 +708,7 @@ export function App() {
                 <div className="more-menu">
                   {([
                     { id: 'engineer' as AppTab, icon: <Wrench size={22} />, title: t('nav.engineer'), desc: t('more.engineerDesc') },
+                    { id: 'spec' as AppTab, icon: <Scale size={22} />, title: t('nav.spec'), desc: t('more.specDesc') },
                     { id: 'log' as AppTab, icon: <ScrollText size={22} />, title: t('nav.log'), desc: t('more.logDesc') },
                     { id: 'settings' as AppTab, icon: <Settings size={22} />, title: t('nav.settings'), desc: t('more.settingsDesc') },
                   ]).map((item) => (
@@ -722,6 +744,16 @@ export function App() {
                 onSelectCar={setEngineerCarId}
                 onSelectEvent={setEngineerEventId}
                 onRecordRace={handleRecordRace}
+              />
+            )}
+            {activeTab === 'spec' && (
+              <SpecRacePanel
+                garage={garage}
+                catalog={allCatalogCars}
+                events={GAME_EVENTS}
+                specLogs={specLogs}
+                onRecordSpecRace={handleRecordSpecRace}
+                onDeleteSpecLog={handleDeleteSpecLog}
               />
             )}
             {activeTab === 'log' && (

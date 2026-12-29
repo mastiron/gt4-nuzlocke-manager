@@ -164,6 +164,7 @@ describe('Backup & Restore JSON', () => {
       starterLicenses: 4,
       eventProgress: 1,
       raceLogs: 0,
+      specRaceLogs: 0,
     });
     expect(Number.isNaN(Date.parse(summary.exportedAt))).toBe(false);
   });

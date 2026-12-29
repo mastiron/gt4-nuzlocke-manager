@@ -5,6 +5,7 @@ import type {
   GarageCar,
   NuzlockeRules,
   RaceLogEntry,
+  SpecRaceLogEntry,
   StarterLicenseProgress,
 } from '../domain/types';
 
@@ -25,6 +26,7 @@ export class Gt4NuzlockeDB extends Dexie {
   starterLicenses!: Table<StarterLicenseProgress, string>;
   eventProgress!: Table<EventProgress, string>;
   raceLogs!: Table<RaceLogEntry, string>;
+  specRaceLogs!: Table<SpecRaceLogEntry, string>;
 
   constructor() {
     super('gt4-spec-ii-nuzlocke-db');
@@ -60,6 +62,18 @@ export class Gt4NuzlockeDB extends Dexie {
             car.upgrades = { intake: false, turboStage: car.upgrades.turboOrSupercharger ? 2 : 0, supercharger: false, intercooler: 'stock', brakes: false, lsd: 'stock', clutchStage: 0, flywheelStage: 0, ...car.upgrades };
           });
       });
+
+    // v4 (v1.5.0): Spec Race log, separate from the Nuzlocke race log.
+    this.version(4).stores({
+      meta: 'key',
+      rules: 'id',
+      garageCars: 'id, catalogCarId, status, source',
+      customCatalogCars: 'id, manufacturer, region, drivetrain',
+      starterLicenses: 'licenseId',
+      eventProgress: 'eventId, completed',
+      raceLogs: 'id, timestamp, eventId, garageCarId, outcome',
+      specRaceLogs: 'id, timestamp, eventId, garageCarId',
+    });
 
     this.version(2).stores({
       meta: 'key',
